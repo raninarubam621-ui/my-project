@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>ACHAPOT — good food, right on time</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="achapot-icon.svg">
+  <link rel="apple-touch-icon" href="/achapot-icon-192.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #24231f;
+      --muted: #85827b;
+      --paper: #fffaf4;
+      --card: #ffffff;
+      --line: #eee9e1;
+      --orange: #f46b3f;
+      --orange-dark: #df5530;
+      --green: #47765e;
+      --shadow: 0 14px 45px rgba(49, 39, 26, .08);
+      font-family: "Segoe UI", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      height: 76px; display: flex; align-items: center; justify-content: space-between;
+      max-width: 1320px; margin: auto; padding: 0 32px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+    .brand { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; font-size: 22px; font-weight: 800; letter-spacing: -.8px; text-decoration: none; }
+    .brand-mark { width: 38px; height: 38px; display: block; object-fit: contain; }
+    .brand-wordmark { width: auto; max-width: 105px; height: 38px; display: block; object-fit: contain; }
+    .delivery-location {
+      display: flex; align-items: center; gap: 10px; padding: 0; border: 0; color: var(--ink);
+      background: transparent; text-align: left; font-size: 13px;
+    }
+    .delivery-location[hidden], .rider-zone-control[hidden] { display: none; }
+    .rider-zone-control { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .rider-zone-select { max-width: 190px; padding: 5px 22px 5px 0; border: 0; color: var(--ink); background: transparent; font: inherit; font-size: 13px; font-weight: 700; }
+    .rider-zone-select:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+    .location-pin { color: var(--orange); font-size: 20px; }
+    .delivery-location small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 11px; }
+    .delivery-location strong { font-size: 13px; }
+    .delivery-location:hover strong { color: var(--orange-dark); }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .account-menu { position: relative; }
+    .account-button {
+      display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 11px 16px; color: var(--ink);
+      background: white; font-weight: 700; white-space: nowrap;
+    }
+    .account-button:hover { border-color: var(--orange); color: var(--orange-dark); }
+    .account-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+    .account-menu-caret { color: var(--muted); font-size: 12px; }
+    .account-menu-panel { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; display: grid; width: min(290px, calc(100vw - 24px)); gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: var(--shadow); }
+    .account-menu-panel[hidden] { display: none; }
+    .account-menu-summary { display: grid; gap: 4px; overflow-wrap: anywhere; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .account-menu-summary strong { font-size: 13px; }
+    .account-menu-summary span { color: var(--muted); font-size: 11px; }
+    .account-menu-profile { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; font-size: 12px; font-weight: 800; text-align: left; }
+    .account-menu-profile:hover { border-color: var(--orange); color: var(--orange-dark); }
+    .cart-trigger {
+      display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--orange);
+      border-radius: 14px; padding: 11px 16px; color: white; background: var(--orange); font-weight: 700;
+      white-space: nowrap;
+    }
+    .cart-trigger[hidden] { display: none; }
+    .cart-trigger:hover { background: var(--orange-dark); }
+    main { max-width: 1320px; margin: auto; padding: 18px 32px 64px; }
+    .hero {
+      min-height: 285px; position: relative; overflow: hidden; display: flex; align-items: center;
+      padding: 44px 54px; border-radius: 30px;
+      background: #f7dfc9;
+    }
+    .hero:after {
+      content: ""; position: absolute; width: 390px; height: 390px; right: 8%; top: -65px;
+      border-radius: 50%; background: rgba(255,255,255,.35);
+    }
+    .hero-copy { z-index: 1; max-width: 490px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px; color: #97503a;
+      font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase;
+    }
+    .hero h1 { max-width: 470px; margin: 13px 0 12px; font-size: clamp(36px, 5vw, 57px); line-height: 1.03; letter-spacing: -2.5px; }
+    .hero p { margin: 0; color: #665b52; font-size: 15px; }
+    .hero-art {
+      position: absolute; z-index: 1; right: 11%; top: 50%; width: 228px; height: 228px;
+      display: grid; place-items: center; border: 10px solid rgba(255,255,255,.75); border-radius: 50%;
+      background: #ffefdb; box-shadow: 0 18px 42px rgba(144, 84, 39, .17); transform: translateY(-50%) rotate(7deg);
+      font-size: 126px;
+    }
+    .hero-spark { position: absolute; right: 7%; top: 19%; color: #ef8e4f; font-size: 36px; }
+    .hero-tag {
+      position: absolute; z-index: 2; right: 8%; bottom: 18%; padding: 10px 14px; border-radius: 13px;
+      background: white; box-shadow: var(--shadow); font-size: 12px; font-weight: 800; transform: rotate(-5deg);
+    }
+    .hero-tag span { color: var(--orange); }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; margin: 34px 0 19px; }
+    .section-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.8px; }
+    .section-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .directory-note { margin: 14px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .directory-note a { color: inherit; }
+    .search {
+      width: min(290px, 40vw); display: flex; align-items: center; gap: 9px; padding: 12px 15px;
+      border: 1px solid var(--line); border-radius: 14px; background: white; color: var(--muted);
+    }
+    .search input { width: 100%; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; }
+    .categories { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+    .categories::-webkit-scrollbar { display: none; }
+    .category {
+      flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 11px 16px;
+      border: 1px solid var(--line); border-radius: 14px; color: #625f58; background: white;
+      font-size: 13px; font-weight: 700; transition: .2s;
+    }
+    .category:hover, .category.active { border-color: var(--orange); color: white; background: var(--orange); }
+    .content-grid { margin-top: 18px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
+    .food-card {
+      overflow: hidden; border: 1px solid #f0ece6; border-radius: 20px; background: var(--card);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .food-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .food-photo { height: 155px; position: relative; overflow: hidden; background: #f3e5d7; }
+    .food-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s; }
+    .food-card:hover .food-photo img { transform: scale(1.04); }
+    .food-info { padding: 14px 14px 13px; }
+    .food-title-row { display: flex; justify-content: space-between; gap: 6px; align-items: start; }
+    .food-title-row h3 { margin: 0; font-size: 15px; letter-spacing: -.25px; }
+    .food-source { margin-top: 6px; padding: 0; border: 0; color: var(--orange-dark); background: transparent; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .food-source:hover { text-decoration: underline; }
+    .food-info p { min-height: 32px; margin: 7px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .food-bottom { display: flex; justify-content: space-between; align-items: center; }
+    .price { font-size: 16px; font-weight: 800; }
+    .add-button {
+      width: 33px; height: 33px; display: grid; place-items: center; border: 0; border-radius: 11px;
+      color: white; background: var(--orange); font-size: 22px; line-height: 1; transition: .2s;
+    }
+    .add-button:hover { background: var(--orange-dark); transform: scale(1.06); }
+    .empty-results { grid-column: 1 / -1; padding: 38px; text-align: center; color: var(--muted); }
+    .cart-backdrop { position: fixed; z-index: 20; inset: 0; display: none; border: 0; background: rgba(33, 29, 25, .45); }
+    .cart-backdrop.open { display: block; }
+    .cart {
+      position: fixed; z-index: 21; top: 16px; right: 16px; bottom: 16px; display: none;
+      width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto;
+      border: 1px solid #f0ece6; border-radius: 22px; background: white; box-shadow: 0 8px 28px rgba(49,39,26,.12);
+    }
+    .cart.open { display: block; }
+    .cart-head { display: flex; align-items: center; gap: 10px; padding: 20px 20px 15px; }
+    .cart-head h2 { margin: 0 auto 0 0; font-size: 18px; letter-spacing: -.5px; }
+    .cart-count { min-width: 23px; padding: 4px 7px; border-radius: 8px; color: var(--orange-dark); background: #fff0e9; text-align: center; font-size: 11px; font-weight: 800; }
+    .delivery-note { margin: 0 20px; padding: 12px; border-radius: 12px; color: var(--green); background: #f0f7f1; font-size: 11px; line-height: 1.5; }
+    .cart-items { max-height: 310px; overflow: auto; padding: 4px 20px; }
+    .cart-empty { padding: 29px 10px 27px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.6; }
+    .cart-empty span { display: block; margin-bottom: 8px; font-size: 35px; }
+    .cart-item { display: grid; grid-template-columns: 1fr auto; gap: 7px; padding: 13px 0; border-bottom: 1px solid #f2eee8; }
+    .cart-item-name { font-size: 12px; font-weight: 800; }
+    .cart-item-restaurant { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .cart-item-restaurant a { color: var(--orange-dark); font-weight: 700; text-decoration: none; }
+    .cart-item-restaurant a:hover { text-decoration: underline; }
+    .cart-item-price { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .quantity { display: flex; align-items: center; gap: 8px; }
+    .quantity button { width: 23px; height: 23px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: white; font-weight: 700; }
+    .quantity span { min-width: 10px; text-align: center; font-size: 12px; font-weight: 700; }
+    .cart-summary { padding: 14px 20px 20px; border-top: 1px solid #f2eee8; }
+    .summary-row { display: flex; justify-content: space-between; margin: 7px 0; color: #77736c; font-size: 12px; }
+    .summary-row.total { margin-top: 13px; padding-top: 12px; border-top: 1px dashed #e8e2d9; color: var(--ink); font-size: 15px; font-weight: 800; }
+    .checkout-button {
+      width: 100%; margin-top: 13px; padding: 14px; border: 0; border-radius: 13px; color: white;
+      background: var(--orange); font-weight: 800; transition: .2s;
+    }
+    .checkout-button:hover:not(:disabled) { background: var(--orange-dark); }
+    .checkout-button:disabled { cursor: not-allowed; opacity: .45; }
+    .secure-note { margin: 11px 0 0; color: var(--muted); text-align: center; font-size: 10px; }
+    .mobile-cart-close { display: inline-block; border: 0; color: var(--muted); background: transparent; font-size: 20px; }
+    .cancel-order-button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 10px; color: #b54437; background: white; }
+    .cancel-order-button:hover:not(:disabled) { background: #fff1ee; }
+    .cancel-order-button:disabled { cursor: not-allowed; opacity: .45; }
+    body.cart-open { overflow: hidden; }
+    .modal-backdrop {
+      position: fixed; z-index: 10; inset: 0; display: none; place-items: center; padding: 18px;
+      background: rgba(33, 29, 25, .45); backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(440px, 100%); max-height: calc(100vh - 36px); position: relative; overflow-y: auto; padding: 27px; border-radius: 22px; background: white; box-shadow: 0 25px 90px rgba(0,0,0,.2); }
+    .modal-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border: 0; border-radius: 10px; color: var(--muted); background: #f6f3ee; font-size: 19px; }
+    .restaurant-detail-icon { display: block; margin-bottom: 9px; font-size: 36px; }
+    .restaurant-detail-type { margin: 0 0 6px; color: var(--orange-dark); font-size: 12px; font-weight: 800; }
+    .restaurant-detail-location { margin: 8px 0 18px; color: var(--muted); font-size: 13px; }
+    .restaurant-detail-map { display: inline-block; padding: 10px 14px; border-radius: 11px; color: white; background: var(--orange); font-size: 12px; font-weight: 800; text-decoration: none; }
+    .restaurant-detail-map:hover { background: var(--orange-dark); }
+    .restaurant-menu { margin-top: 21px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .restaurant-menu h3 { margin: 0; font-size: 17px; }
+    .restaurant-menu-note { margin: 5px 0 10px; color: var(--muted); font-size: 11px; }
+    .restaurant-menu-list { display: grid; gap: 8px; max-height: 34vh; overflow-y: auto; }
+    .restaurant-menu-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .restaurant-menu-item h4 { margin: 0; font-size: 13px; }
+    .restaurant-menu-item p { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .restaurant-menu-actions { display: grid; justify-items: end; gap: 6px; flex: 0 0 auto; }
+    .restaurant-menu-price { font-size: 12px; font-weight: 800; }
+    .restaurant-menu-add { padding: 6px 11px; border: 0; border-radius: 8px; color: white; background: var(--orange); font-size: 11px; font-weight: 800; }
+    .restaurant-menu-add:hover { background: var(--orange-dark); }
+    .restaurant-menu-status { min-height: 16px; margin: 8px 0 0; color: var(--green); font-size: 11px; }
+    .location-modal-content { width: min(650px, 100%); }
+    .location-gps-button { padding: 6px 9px; border: 1px solid var(--orange); border-radius: 9px; color: var(--orange-dark); background: #fff5ef; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .location-gps-button:disabled { cursor: wait; opacity: .6; }
+    .location-status { min-height: 18px; margin: 10px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .location-address-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+    .location-instructions { width: 100%; min-height: 82px; margin-top: 7px; padding: 12px; resize: vertical; border: 1px solid var(--line); border-radius: 11px; outline-color: var(--orange); font: inherit; font-size: 12px; }
+    .location-photo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .location-photo-button { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--orange-dark); background: #fff5ef; font-size: 11px; font-weight: 800; }
+    .location-photo-input { display: none; }
+    .location-photo-status { color: var(--muted); font-size: 10px; }
+    .location-photo-previews { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+    .location-photo-previews:empty { display: none; }
+    .location-photo-previews img { width: 58px; height: 58px; object-fit: cover; border: 1px solid var(--line); border-radius: 9px; }
+    .location-map-card { margin: 12px 0; padding: 11px; border: 1px solid var(--line); border-radius: 14px; background: #fffdfa; }
+    .location-map-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+    .location-map-actions { display: flex; align-items: center; gap: 7px; }
+    .location-map-edit { padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--orange-dark); background: white; font-size: 11px; font-weight: 800; }
+    .location-map { height: 145px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #f3eee6; transition: height .2s; }
+    .location-map-card.expanded .location-map { height: 320px; }
+    .google-maps-search { display: none; margin: 10px 0; color: var(--orange-dark); font-size: 12px; font-weight: 800; }
+    .google-maps-search.visible { display: inline-block; }
+    .location-privacy-note { margin: 8px 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .modal h2 { margin: 0 0 7px; font-size: 23px; letter-spacing: -.7px; }
+    .modal > p { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+    .checkout-delivery-review { margin: 0 0 16px; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: #fffdfa; }
+    .checkout-delivery-review-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .checkout-delivery-review h3 { margin: 0; font-size: 13px; }
+    .checkout-delivery-edit { padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--orange-dark); background: white; font-size: 10px; font-weight: 800; }
+    .checkout-delivery-place { margin: 8px 0; color: var(--ink); font-size: 12px; font-weight: 800; }
+    .checkout-delivery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; }
+    .checkout-delivery-grid div { min-width: 0; }
+    .checkout-delivery-grid dt { color: var(--muted); font-size: 10px; }
+    .checkout-delivery-grid dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: 11px; }
+    .checkout-delivery-instructions { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+    .checkout-map-link { display: none; margin-top: 9px; color: var(--orange-dark); font-size: 11px; font-weight: 800; text-decoration: none; }
+    .checkout-map-link.visible { display: inline-block; }
+    .form-field { display: block; margin: 13px 0; font-size: 12px; font-weight: 700; }
+    .form-field input { width: 100%; margin-top: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; outline-color: var(--orange); }
+    .auth-role-tabs { display: flex; gap: 8px; margin-top: 18px; }
+    .auth-role-tab { flex: 1; padding: 10px 8px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: white; font-size: 12px; font-weight: 800; }
+    .auth-role-tab.active { border-color: var(--orange); color: var(--orange-dark); background: #fff5ef; }
+    .auth-form[hidden], .account-panel[hidden] { display: none; }
+    .auth-switch { margin: 13px 0; color: var(--muted); font-size: 12px; text-align: center; }
+    .auth-switch button { padding: 0; border: 0; color: var(--orange-dark); background: transparent; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+    .signup-otp-step[hidden] { display: none; }
+    .signup-otp-send { width: 100%; margin: 0 0 12px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; color: var(--orange-dark); background: #fff5ef; font-size: 12px; font-weight: 700; }
+    .auth-message { min-height: 18px; margin: 12px 0; color: var(--orange-dark); font-size: 12px; line-height: 1.5; }
+    .auth-note { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .field-hint { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 400; }
+    .demo-access { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+    .demo-access button { padding: 11px 8px; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); background: white; font-size: 11px; font-weight: 800; }
+    .demo-access button:hover { border-color: var(--orange); color: var(--orange-dark); }
+    .account-email { overflow-wrap: anywhere; color: var(--muted); font-size: 13px; }
+    .account-role { margin: 12px 0 5px; color: var(--orange-dark); font-size: 12px; font-weight: 800; }
+    .rider-profile-fields { margin: 18px 0; padding-top: 15px; border-top: 1px solid var(--line); }
+    .rider-profile-fields h3 { margin: 0; font-size: 15px; }
+    .rider-profile-fields .form-field { margin: 10px 0; }
+    .customer-payment-fields { margin: 18px 0; padding-top: 15px; border-top: 1px solid var(--line); }
+    .customer-payment-fields h3 { margin: 0; font-size: 15px; }
+    .customer-payment-fields .form-field { margin: 10px 0; }
+    .customer-profile-fields { margin: 18px 0; padding-top: 15px; border-top: 1px solid var(--line); }
+    .customer-profile-fields h3 { margin: 0; font-size: 15px; }
+    .customer-profile-fields .form-field { margin: 10px 0; }
+    .customer-name-photo-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: end; gap: 12px; }
+    .customer-name-photo-row .form-field { margin-bottom: 10px; }
+    .profile-picture-button { position: relative; display: grid; width: 42px; height: 42px; place-items: center; overflow: hidden; margin-bottom: 10px; padding: 3px; border: 1px dashed #d8cfc4; border-radius: 9px; color: var(--muted); background: #faf7f2; }
+    .profile-picture-button:hover { border-color: var(--orange); color: var(--orange-dark); }
+    .profile-picture-button svg { width: 25px; height: 34px; }
+    .profile-picture-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .profile-picture-preview[hidden] { display: none; }
+    .profile-picture-plus { position: absolute; right: -2px; bottom: -2px; display: grid; width: 21px; height: 21px; place-items: center; border: 2px solid white; border-radius: 50%; color: white; background: var(--orange); font-size: 16px; font-weight: 700; line-height: 1; }
+    .logout-button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: white; font-weight: 700; }
+    .rider-hero { min-height: 245px; }
+    .rider-dashboard { max-width: 1050px; margin: 30px auto; }
+    .rider-dashboard-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .rider-dashboard-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.8px; }
+    .rider-dashboard-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .rider-dashboard-actions { display: flex; align-items: center; gap: 8px; }
+    .rider-online-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: white; font-size: 11px; font-weight: 800; }
+    .rider-online-toggle:hover { border-color: #aab2bc; }
+    .rider-online-toggle:focus-visible { outline: 3px solid rgba(22, 163, 74, .25); outline-offset: 2px; }
+    .rider-online-toggle.online { border-color: #16a34a; color: white; background: #16a34a; }
+    .rider-online-toggle.online:hover { border-color: #15803d; background: #15803d; }
+    .rider-online-indicator { width: 14px; height: 14px; flex: 0 0 14px; border: 2px solid #aab2bc; border-radius: 50%; background: white; }
+    .rider-online-toggle.online .rider-online-indicator { border-color: white; background: white; }
+    .rider-online-toggle[hidden] { display: none; }
+    .demo-badge { flex: 0 0 auto; padding: 7px 10px; border-radius: 9px; color: #8a672b; background: #fff2d8; font-size: 10px; font-weight: 800; }
+    .rider-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 27px; }
+    .rider-stat { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .rider-stat-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .rider-stat-value { margin-top: 8px; font-size: 24px; font-weight: 800; letter-spacing: -.8px; }
+    .rider-goal-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+    .rider-goal-row label { color: var(--muted); font-size: 10px; font-weight: 700; }
+    .rider-goal-row input { width: 92px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; font-size: 11px; }
+    .rider-earnings-meter meter { display: block; width: 100%; height: 12px; margin-top: 10px; }
+    .rider-meter-caption { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
+    .rider-gps-status { min-height: 30px; margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .rider-gps-note { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+    #rider-main { padding-bottom: 112px; }
+    .rider-subpage { max-width: 1050px; margin: 30px auto; }
+    .rider-subpage h2 { margin: 0; font-size: 24px; letter-spacing: -.8px; }
+    .rider-subpage-intro { margin: 6px 0 20px; color: var(--muted); font-size: 13px; }
+    .rider-week-total { padding: 22px; border-radius: 18px; color: white; background: #315d49; }
+    .rider-week-total-label { font-size: 12px; font-weight: 700; opacity: .85; }
+    .rider-week-total-value { margin: 7px 0 3px; font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+    .rider-week-total-range { font-size: 11px; opacity: .8; }
+    .rider-earning-breakdown { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 26px; }
+    .rider-earning-breakdown article { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+    .rider-earning-breakdown span { display: block; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .rider-earning-breakdown strong { display: block; margin-top: 7px; font-size: 20px; }
+    .rider-history-heading { margin: 0 0 12px; font-size: 18px; }
+    .rider-history-list, .rider-shift-list { display: grid; gap: 10px; }
+    .rider-history-day, .rider-shift-day { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+    .rider-history-day-head, .rider-history-order, .rider-shift-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .rider-history-day-head { padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 800; }
+    .rider-history-day-total, .rider-history-order-amount { font-weight: 800; }
+    .rider-history-order { padding-top: 10px; font-size: 11px; }
+    .rider-history-order-detail { min-width: 0; }
+    .rider-history-order-detail strong, .rider-history-order-detail span { display: block; }
+    .rider-history-order-detail span { margin-top: 3px; color: var(--muted); }
+    .rider-history-empty { padding: 22px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); background: white; font-size: 12px; text-align: center; }
+    .rider-shift-day { padding: 15px; }
+    .rider-shift-day h3 { margin: 0 0 11px; font-size: 13px; }
+    .rider-shift-row { padding: 9px 0; border-top: 1px solid var(--line); font-size: 11px; }
+    .rider-shift-book { min-width: 82px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-size: 10px; font-weight: 800; }
+    .rider-shift-book.booked { border-color: #16a34a; color: #166534; background: #f0fdf4; }
+    .rider-shift-note { margin: 14px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .rider-shift-status { min-height: 18px; margin: 10px 0; color: var(--orange-dark); font-size: 11px; }
+    .rider-bottom-nav { position: fixed; z-index: 15; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 560px); margin: 0 auto; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; background: white; box-shadow: 0 -8px 30px rgba(49,39,26,.1); }
+    .rider-bottom-nav[hidden] { display: none; }
+    .rider-nav-button { display: grid; justify-items: center; gap: 4px; padding: 7px 5px; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font-size: 10px; font-weight: 700; }
+    .rider-nav-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .rider-nav-button.active { color: var(--orange-dark); background: #fff5ef; }
+    .rider-nav-button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    .rider-orders-heading { margin: 0 0 13px; font-size: 18px; letter-spacing: -.4px; }
+    .rider-order-list { display: grid; gap: 12px; }
+    .rider-order-card { padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .rider-order-top, .rider-order-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .rider-order-id { color: var(--muted); font-size: 11px; font-weight: 800; }
+    .rider-order-status { padding: 6px 9px; border-radius: 8px; color: #7a5b22; background: #fff2d8; font-size: 10px; font-weight: 800; }
+    .rider-order-status.delivered { color: var(--green); background: #f0f7f1; }
+    .rider-order-card h3 { margin: 12px 0 5px; font-size: 16px; }
+    .rider-pickup { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 15px; color: var(--muted); font-size: 11px; }
+    .rider-pickup a { color: var(--orange-dark); font-weight: 800; text-decoration: none; white-space: nowrap; }
+    .rider-pickup a:hover { text-decoration: underline; }
+    .rider-order-earning { font-size: 14px; font-weight: 800; }
+    .rider-action { padding: 10px 13px; border: 0; border-radius: 10px; color: white; background: var(--orange); font-size: 11px; font-weight: 800; }
+    .rider-action:hover { background: var(--orange-dark); }
+    .rider-done { color: var(--green); font-size: 11px; font-weight: 800; }
+    .success-state { display: none; padding: 15px 0 4px; text-align: center; }
+    .success-state span { display: block; margin-bottom: 12px; font-size: 54px; }
+    .success-state p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .upi-payment-link { display: block; text-align: center; text-decoration: none; }
+    footer { max-width: 1320px; margin: auto; padding: 18px 32px 28px; color: #9a958d; font-size: 11px; }
+
+    @media (max-width: 1050px) {
+      .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-art { right: 8%; }
+    }
+    @media (max-width: 760px) {
+      .topbar { height: auto; min-height: 65px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "brand . actions" "location location location"; row-gap: 8px; padding: 10px 18px; }
+      .brand-group { grid-area: brand; gap: 7px; }
+      .delivery-location { grid-area: location; }
+      .rider-zone-control { grid-area: location; }
+      .delivery-location > span:last-child { flex: 1; }
+      .top-actions { grid-area: actions; }
+      .brand-wordmark { max-width: 94px; height: 34px; }
+      .cart-trigger, .account-button { padding: 10px 12px; font-size: 12px; }
+      main { padding: 10px 18px 42px; }
+      .hero { min-height: 240px; padding: 30px 25px; border-radius: 23px; }
+      .hero-copy { max-width: 60%; }
+      .hero h1 { font-size: clamp(31px, 8vw, 43px); letter-spacing: -1.7px; }
+      .hero p { max-width: 230px; font-size: 12px; line-height: 1.5; }
+      .hero-art { right: -3%; width: 165px; height: 165px; border-width: 7px; font-size: 91px; }
+      .hero-tag { right: 4%; bottom: 14%; font-size: 10px; }
+      .hero-spark { right: 7%; top: 13%; font-size: 26px; }
+      .section-heading { align-items: start; gap: 12px; margin-top: 27px; }
+      .section-heading h2 { font-size: 21px; }
+      .section-heading p { font-size: 11px; }
+      .search { width: 43%; padding: 10px; }
+      .search input { font-size: 11px; }
+      .rider-dashboard { margin-top: 24px; }
+      .rider-dashboard-heading { align-items: start; flex-wrap: wrap; }
+      .rider-dashboard-heading h2 { font-size: 21px; }
+      .rider-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .rider-stat:first-child { grid-column: 1 / -1; }
+      .rider-stat { padding: 13px; }
+      .rider-stat-value { font-size: 20px; }
+      .rider-subpage { margin-top: 24px; }
+      .rider-earning-breakdown { gap: 8px; }
+      .rider-earning-breakdown article { padding: 12px; }
+      .rider-earning-breakdown strong { font-size: 17px; }
+      .rider-history-day, .rider-shift-day { padding: 13px; }
+      #rider-main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+      .rider-order-card { padding: 14px; }
+      .rider-order-bottom { align-items: start; }
+      .menu-grid { gap: 12px; }
+      .food-photo { height: 130px; }
+      .food-info { padding: 12px; }
+      .food-title-row { display: block; }
+      .food-info p { min-height: 45px; font-size: 10px; }
+      .cart {
+        top: auto; right: 0; bottom: 0; left: 0; width: 100%;
+        max-height: 85vh; border-radius: 22px 22px 0 0; box-shadow: 0 -12px 45px rgba(49,39,26,.18);
+      }
+      .cart-items { max-height: 33vh; }
+      footer { padding: 12px 18px 24px; }
+    }
+    @media (max-width: 390px) {
+      .menu-grid { grid-template-columns: 1fr; }
+      .food-photo { height: 175px; }
+      .food-title-row { display: flex; }
+      .food-info p { min-height: auto; }
+      .hero-art { right: -14%; }
+      .hero-copy { max-width: 68%; }
+      .search { width: 40%; }
+      .topbar { padding: 10px 12px; }
+      .brand { gap: 5px; }
+      .brand-wordmark { max-width: 62px; }
+      .brand-group { gap: 5px; }
+      .rider-online-toggle { min-height: 32px; gap: 5px; padding: 6px 8px; font-size: 10px; }
+      .rider-online-indicator { width: 12px; height: 12px; flex-basis: 12px; }
+      .top-actions { gap: 6px; }
+      .account-button, .cart-trigger { padding: 8px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <a class="brand" href="#" aria-label="ACHAPOT home"><img class="brand-mark" src="achapot-icon.svg" alt=""><img class="brand-wordmark" src="achapot-noodle.svg" alt=""></a>
+      <button class="rider-online-toggle" id="rider-online-toggle" type="button" role="switch" aria-checked="false" aria-label="Rider availability and GPS" hidden>
+        <span class="rider-online-indicator" aria-hidden="true"></span><span id="rider-online-label">Offline</span>
+      </button>
+    </div>
+    <button class="delivery-location" id="choose-location" type="button" aria-haspopup="dialog" aria-controls="location-modal">
+      <span class="location-pin" aria-hidden="true">⌖</span>
+      <span><small>Delivering to</small><strong id="selected-location">Imphal, Manipur</strong></span>
+      <span aria-hidden="true">▾</span>
+    </button>
+    <label class="rider-zone-control" id="rider-zone-control" hidden>
+      <span class="location-pin" aria-hidden="true">⌖</span>
+      <span><small>Rider zone</small>
+        <select class="rider-zone-select" id="rider-zone-select" aria-label="Select rider zone">
+          <option value="">Select zone</option>
+          <option value="Majorkhul">Majorkhul</option>
+          <option value="Singjamei">Singjamei</option>
+          <option value="Lilong">Lilong</option>
+          <option value="Kwakeithel">Kwakeithel</option>
+          <option value="Thangmeiband">Thangmeiband</option>
+          <option value="Uripok">Uripok</option>
+          <option value="Wangkhei">Wangkhei</option>
+          <option value="Keishampat">Keishampat</option>
+          <option value="Babupara">Babupara</option>
+          <option value="Paona Bazar">Paona Bazar</option>
+        </select>
+      </span>
+    </label>
+    <div class="top-actions">
+      <div class="account-menu" id="account-menu">
+        <button class="account-button" id="account-button" type="button" aria-expanded="false" aria-controls="account-menu-panel">
+          <img class="account-avatar" id="account-avatar" alt="" hidden><span id="account-button-label">Sign in / Register</span><span class="account-menu-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="account-menu-panel" id="account-menu-panel" aria-labelledby="account-button" hidden>
+          <div class="account-menu-summary">
+            <strong id="account-menu-name"></strong>
+            <span id="account-menu-role"></span>
+            <span id="account-menu-email"></span>
+            <span id="account-menu-phone"></span>
+          </div>
+          <button class="account-menu-profile" id="account-menu-profile" type="button">Profile &amp; account details</button>
+        </div>
+      </div>
+      <button class="cart-trigger" id="open-cart" type="button" aria-controls="cart" aria-expanded="false">🛍 <span id="cart-trigger-count">Cart</span></button>
+    </div>
+  </header>
+
+  <main id="customer-main" hidden>
+    <section class="hero" aria-label="Welcome">
+      <div class="hero-copy">
+        <span class="eyebrow">✦ Fresh picks, just for you</span>
+        <h1>Good food.<br>Good mood.</h1>
+        <p>Your neighborhood favorites, delivered while they're still delicious.</p>
+      </div>
+      <span class="hero-spark">✳</span>
+      <div class="hero-art" aria-hidden="true">🍜</div>
+      <div class="hero-tag">Free delivery on your <span>first order</span></div>
+    </section>
+
+    <section aria-labelledby="menu-title">
+      <div class="section-heading">
+        <div><h2 id="menu-title">What sounds good?</h2><p>Made with love, delivered with care.</p></div>
+        <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search dishes..." aria-label="Search dishes"></label>
+      </div>
+      <nav class="categories" id="categories" aria-label="Food categories"></nav>
+      <div class="content-grid"><div class="menu-grid" id="menu-grid" aria-live="polite"></div></div>
+    </section>
+  </main>
+  <button class="cart-backdrop" id="cart-backdrop" type="button" aria-label="Close your order" tabindex="-1"></button>
+  <aside class="cart" id="cart" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cart-title">
+    <div class="cart-head"><h2 id="cart-title">Your order</h2><span class="cart-count" id="cart-count">0</span><button class="cancel-order-button" id="cancel-order" type="button" aria-label="Cancel order and start again" title="Cancel order and start again" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-.8 14H5.8L5 6m4 4v6m6-6v6"/></svg></button><button class="mobile-cart-close" id="close-cart" type="button" aria-label="Close cart">×</button></div>
+    <p class="delivery-note">✦ &nbsp;Your food will be there in <strong>25–35 min</strong></p>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="cart-summary">
+      <div class="summary-row"><span>Subtotal</span><span id="subtotal">₹0</span></div>
+      <div class="summary-row"><span>Delivery</span><span id="delivery-fee">₹0</span></div>
+      <div class="summary-row total"><span>Total</span><span id="total">₹0</span></div>
+      <button class="checkout-button" id="checkout" type="button" disabled>Continue to checkout</button>
+      <p class="secure-note">🔒 &nbsp;Safe &amp; secure checkout</p>
+    </div>
+  </aside>
+  <main id="rider-main" hidden>
+    <div id="rider-home-view" class="rider-view">
+    <section class="hero rider-hero" aria-label="Delivery rider dashboard">
+      <div class="hero-copy">
+        <span class="eyebrow">✦ ACHAPOT delivery team</span>
+        <h1>Every order.<br>Every mile.</h1>
+        <p id="rider-welcome">Your delivery dashboard is ready.</p>
+      </div>
+      <span class="hero-spark">✳</span>
+      <div class="hero-art" aria-hidden="true">🛵</div>
+    </section>
+    <section class="rider-dashboard" aria-label="Rider orders and earnings">
+      <div class="rider-dashboard-heading">
+        <div><h2>Rider dashboard</h2><p>Track assigned orders and today’s earnings.</p></div>
+        <div class="rider-dashboard-actions">
+          <span class="demo-badge">SAMPLE ACTIVITY</span>
+        </div>
+      </div>
+      <div class="rider-stats">
+        <article class="rider-stat rider-earnings-meter">
+          <div class="rider-stat-label">Today’s earnings</div>
+          <div class="rider-stat-value" id="rider-earnings">₹0</div>
+          <meter id="rider-earnings-progress" min="0" max="500" value="0" aria-label="Earnings progress toward daily target"></meter>
+          <div class="rider-goal-row"><label for="rider-daily-target">Daily target</label><input id="rider-daily-target" type="number" min="1" max="100000" step="50" value="500" inputmode="numeric" aria-label="Daily earnings target in rupees"></div>
+          <p class="rider-meter-caption" id="rider-meter-caption">₹0 of ₹500 target</p>
+        </article>
+        <article class="rider-stat"><div class="rider-stat-label">Active deliveries</div><div class="rider-stat-value" id="rider-active-count">0</div></article>
+        <article class="rider-stat"><div class="rider-stat-label">Completed today</div><div class="rider-stat-value" id="rider-completed-count">0</div></article>
+        <article class="rider-stat">
+          <div class="rider-stat-label">Distance covered today</div>
+          <div class="rider-stat-value"><span id="rider-distance">0.00</span> km</div>
+          <p class="rider-gps-status" id="rider-gps-status" role="status" aria-live="polite">Offline. Switch Online to enable GPS on this rider device.</p>
+          <p class="rider-gps-note">Online uses this rider device’s GPS after permission. Only today’s distance total is saved here; the route is not stored.</p>
+        </article>
+      </div>
+      <h3 class="rider-orders-heading">Your assigned orders</h3>
+      <div class="rider-order-list" id="rider-order-list" aria-live="polite"></div>
+      <p class="directory-note">Demo orders and earnings are sample data; confirm pickup details before travel. Live assignments require a connected dispatch service.</p>
+    </section>
+    </div>
+    <section class="rider-subpage rider-view" id="rider-earnings-view" aria-labelledby="rider-earnings-title" hidden>
+      <h2 id="rider-earnings-title">Earnings</h2>
+      <p class="rider-subpage-intro">Your earnings and delivered orders for this week.</p>
+      <section class="rider-week-total" aria-label="Weekly earnings summary">
+        <div class="rider-week-total-label">Total earned this week</div>
+        <div class="rider-week-total-value" id="rider-week-total">₹0</div>
+        <div class="rider-week-total-range" id="rider-week-range"></div>
+      </section>
+      <div class="rider-earning-breakdown">
+        <article><span>Delivery pay</span><strong id="rider-week-delivery-pay">₹0</strong></article>
+        <article><span>Customer tips</span><strong id="rider-week-tips">₹0</strong></article>
+        <article><span>Orders delivered</span><strong id="rider-week-order-count">0</strong></article>
+      </div>
+      <h3 class="rider-history-heading">Daily delivered-order history</h3>
+      <div class="rider-history-list" id="rider-history-list" aria-live="polite"></div>
+      <p class="rider-shift-note">This prototype displays sample orders. Live delivery earnings and customer tips require connected order data.</p>
+    </section>
+    <section class="rider-subpage rider-view" id="rider-shifts-view" aria-labelledby="rider-shifts-title" hidden>
+      <h2 id="rider-shifts-title">Book a shift</h2>
+      <p class="rider-subpage-intro">Choose an available delivery shift for the coming week.</p>
+      <p class="rider-shift-note">Demo bookings are saved on this device only and are not sent to a dispatch service.</p>
+      <p class="rider-shift-status" id="rider-shift-status" role="status" aria-live="polite"></p>
+      <div class="rider-shift-list" id="rider-shift-list"></div>
+    </section>
+    <nav class="rider-bottom-nav" id="rider-bottom-nav" aria-label="Rider navigation" hidden>
+      <button class="rider-nav-button active" type="button" data-rider-view="home" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg><span>Home</span>
+      </button>
+      <button class="rider-nav-button" type="button" data-rider-view="earnings" aria-current="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Earnings</span>
+      </button>
+      <button class="rider-nav-button" type="button" data-rider-view="shifts" aria-current="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg><span>Shifts</span>
+      </button>
+    </nav>
+  </main>
+  <footer>© 2026 ACHAPOT · Good food brings us together.</footer>
+
+  <div class="modal-backdrop" id="restaurant-modal" role="dialog" aria-modal="true" aria-labelledby="restaurant-detail-name">
+    <div class="modal">
+      <button class="modal-close" id="close-restaurant-modal" type="button" aria-label="Close restaurant details">×</button>
+      <span class="restaurant-detail-icon" id="restaurant-detail-icon" aria-hidden="true"></span>
+      <p class="restaurant-detail-type" id="restaurant-detail-type"></p>
+      <h2 id="restaurant-detail-name"></h2>
+      <p class="restaurant-detail-location" id="restaurant-detail-location">Imphal, Manipur</p>
+      <a class="restaurant-detail-map" id="restaurant-detail-map" target="_blank" rel="noopener noreferrer">View Google Maps photos &amp; store details ↗</a>
+      <section class="restaurant-menu" aria-labelledby="restaurant-menu-title">
+        <h3 id="restaurant-menu-title">Menu items</h3>
+        <p class="restaurant-menu-note">Prices are estimates.</p>
+        <div class="restaurant-menu-list" id="restaurant-menu-list"></div>
+        <p class="restaurant-menu-status" id="restaurant-menu-status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <div class="modal">
+      <button class="modal-close" id="close-modal" type="button" aria-label="Close checkout">×</button>
+      <div id="checkout-form-wrap">
+        <h2 id="checkout-title">Almost there!</h2>
+        <p>Where should we bring your delicious order?</p>
+        <form id="checkout-form">
+          <section class="checkout-delivery-review" aria-labelledby="checkout-delivery-title">
+            <div class="checkout-delivery-review-head">
+              <h3 id="checkout-delivery-title">Delivery details for your rider</h3>
+              <button class="checkout-delivery-edit" id="edit-checkout-delivery" type="button">Edit</button>
+            </div>
+            <p class="checkout-delivery-place" id="checkout-delivery-place">Imphal, Manipur</p>
+            <dl class="checkout-delivery-grid">
+              <div><dt>House / flat</dt><dd id="checkout-house-summary">Not provided</dd></div>
+              <div><dt>Floor</dt><dd id="checkout-floor-summary">Not provided</dd></div>
+              <div><dt>Building / street</dt><dd id="checkout-street-summary">Not provided</dd></div>
+              <div><dt>Area / locality</dt><dd id="checkout-area-summary">Not provided</dd></div>
+              <div><dt>Nearby landmark</dt><dd id="checkout-landmark-summary">Not provided</dd></div>
+              <div><dt>Map pin</dt><dd id="checkout-pin-summary">Not selected</dd></div>
+            </dl>
+            <p class="checkout-delivery-instructions"><strong>Rider instructions:</strong> <span id="checkout-instructions-summary">None</span></p>
+            <a class="checkout-map-link" id="checkout-map-link" href="#" target="_blank" rel="noopener noreferrer">Open pinned location in Google Maps ↗</a>
+          </section>
+          <label class="form-field">Your name<input id="name" name="name" required autocomplete="name" placeholder="Alex Morgan"></label>
+          <label class="form-field">Delivery address<input id="checkout-address" name="address" required autocomplete="street-address" placeholder="123 Main Street, Apt 4"></label>
+          <label class="form-field">Phone number<input name="phone" required type="tel" autocomplete="tel" placeholder="(555) 123-4567"></label>
+          <input id="checkout-house-flat" name="houseFlat" type="hidden">
+          <input id="checkout-floor-number" name="floorNumber" type="hidden">
+          <input id="checkout-building-street" name="buildingStreet" type="hidden">
+          <input id="checkout-area-locality" name="areaLocality" type="hidden">
+          <input id="checkout-landmark" name="landmark" type="hidden">
+          <input id="checkout-location-instructions" name="locationInstructions" type="hidden">
+          <input id="checkout-location-photos" name="locationPhotos" type="file" accept="image/*" multiple hidden>
+          <input id="checkout-latitude" name="latitude" type="hidden">
+          <input id="checkout-longitude" name="longitude" type="hidden">
+          <p class="auth-note" id="checkout-status" role="status" aria-live="polite" hidden></p>
+          <button class="checkout-button" type="submit">Place my order · <span id="modal-total">₹0</span></button>
+        </form>
+      </div>
+      <div class="success-state" id="payment-state">
+        <span aria-hidden="true">📱</span><h2>Awaiting UPI payment</h2>
+        <p id="payment-status-copy"></p>
+        <a class="checkout-button upi-payment-link" id="upi-payment-link" href="#" target="_blank" rel="noopener noreferrer">Open UPI app</a>
+        <p class="auth-note">Approve the payment in your UPI app. This prototype records the payment as pending and cannot verify completion automatically.</p>
+        <button class="logout-button" id="done-button" type="button">Back to menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title">
+    <div class="modal location-modal-content">
+      <button class="modal-close" id="close-location-modal" type="button" aria-label="Close location chooser">×</button>
+      <h2 id="location-title">Choose a delivery location</h2>
+      <p>Enter your delivery details, then adjust the map pin if needed.</p>
+      <div class="location-options" id="location-options">
+        <p class="location-status" id="location-status" role="status" aria-live="polite">Map centered on Imphal. Select a point or use GPS.</p>
+        <form id="location-form">
+        <div class="location-address-grid">
+          <label class="form-field">House / flat number
+            <input id="location-house-flat" name="houseFlat" type="text" autocomplete="address-line2" placeholder="Flat 201 / House 12">
+          </label>
+          <label class="form-field">Floor number
+            <input id="location-floor-number" name="floorNumber" type="text" autocomplete="off" placeholder="2nd floor">
+          </label>
+          <label class="form-field">Building / street
+            <input id="location-building-street" name="buildingStreet" type="text" required autocomplete="address-line1" placeholder="Building or street name">
+          </label>
+          <label class="form-field">Area / locality
+            <input id="location-area-locality" name="areaLocality" type="text" required autocomplete="address-level3" placeholder="Area or locality">
+          </label>
+          <label class="form-field">Nearby landmark
+            <input id="location-landmark" name="landmark" type="text" autocomplete="off" placeholder="Near Ima Keithel">
+          </label>
+        </div>
+        <div class="location-map-card" id="location-map-card">
+          <div class="location-map-card-head">
+            <strong>Pin your location</strong>
+            <div class="location-map-actions">
+              <button class="location-gps-button" id="use-current-location" type="button" aria-label="Use my current location with GPS">◎ Use current location</button>
+              <button class="location-map-edit" id="expand-location-map" type="button" aria-controls="location-map" aria-expanded="false" title="Edit location on the full map">Edit map</button>
+            </div>
+          </div>
+          <div class="location-map" id="location-map" aria-label="Map to choose your delivery location"></div>
+        </div>
+        <a class="google-maps-search" id="google-maps-search" href="#" target="_blank" rel="noopener noreferrer">Find nearby landmarks in Google Maps ↗</a>
+        <section aria-labelledby="location-notes-title">
+          <h3 id="location-notes-title">Photos and instructions</h3>
+          <label class="form-field">Instructions for the delivery rider
+            <textarea class="location-instructions" id="location-instructions" name="instructions" placeholder="Add directions, gate details, or how to find your entrance"></textarea>
+          </label>
+          <div class="location-photo-row">
+            <button class="location-photo-button" id="upload-location-photos" type="button">Upload photos of this location</button>
+            <input class="location-photo-input" id="location-photo-input" type="file" accept="image/*" capture="environment" multiple aria-label="Choose photos of your delivery location">
+            <span class="location-photo-status" id="location-photo-status" role="status" aria-live="polite">Optional · up to 5 photos, 10 MB each</span>
+          </div>
+          <div class="location-photo-previews" id="location-photo-previews" aria-label="Selected location photo previews"></div>
+        </section>
+        <p class="location-privacy-note">Google Maps opens in a new tab with your selected map point. Add a nearby landmark from its results.</p>
+          <button class="checkout-button" id="confirm-location" type="submit">Save delivery address</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <div class="modal">
+      <button class="modal-close" id="close-account-modal" type="button" aria-label="Close account">×</button>
+      <div id="auth-panel">
+        <h2 id="account-title">Welcome to ACHAPOT</h2>
+        <p id="auth-description">Create an account to get started, or log in if you already have one.</p>
+        <div class="auth-role-tabs" role="group" aria-label="Account type">
+          <button class="auth-role-tab active" type="button" data-account-role="customer" aria-pressed="true">Customer</button>
+          <button class="auth-role-tab" type="button" data-account-role="rider" aria-pressed="false">Delivery rider</button>
+        </div>
+        <form class="auth-form" id="login-form">
+          <label class="form-field">Phone number or email<input name="identifier" type="text" required autocomplete="username" placeholder="+919876543210 or you@example.com"><span class="field-hint">Phone numbers must include +country code in E.164 format.</span></label>
+          <label class="form-field">Password<input name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
+          <button class="checkout-button" type="submit">Log in</button>
+        </form>
+        <p class="auth-switch" id="register-prompt">Not having an account? <button type="button" data-auth-mode="register">Create account</button></p>
+        <form class="auth-form" id="register-form" hidden>
+          <label class="form-field">Full name<input name="name" required autocomplete="name" placeholder="Alex Morgan"></label>
+          <label class="form-field">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+          <button class="signup-otp-send" id="send-signup-otp" type="button">Send email verification code</button>
+          <div class="signup-otp-step" id="signup-otp-step" hidden>
+            <label class="form-field">Email verification code<input id="signup-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter the 6-digit code"><span class="field-hint">Check your inbox for the code. It expires in 5 minutes.</span></label>
+          </div>
+          <label class="form-field">Phone number<input name="phone" type="tel" required autocomplete="tel" placeholder="+919876543210"><span class="field-hint">Use +country code and digits only (E.164 format).</span></label>
+          <label class="form-field">Password<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+          <button class="checkout-button" type="submit" id="register-submit">Create account</button>
+        </form>
+        <p class="auth-switch" id="login-prompt" hidden>Already have an account? <button type="button" data-auth-mode="login">Log in</button></p>
+        <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+        <div class="demo-access" aria-label="Demo account access">
+          <button type="button" data-demo-role="customer">Demo customer</button>
+          <button type="button" data-demo-role="rider">Demo rider</button>
+        </div>
+        <p class="auth-note">Customer and rider accounts and sign-in records are stored in MongoDB Atlas through the hosted ACHAPOT service. Passwords are hashed and never logged.</p>
+      </div>
+      <div class="account-panel" id="account-panel" hidden>
+        <h2 id="account-greeting">Your account</h2>
+        <p class="account-role" id="account-role"></p>
+        <p class="account-email" id="account-email"></p>
+        <p class="account-email" id="account-phone"></p>
+        <p class="auth-note" id="account-session-note" role="status" aria-live="polite">You’re signed in on this browser.</p>
+        <div class="customer-profile-fields" id="customer-profile-fields" hidden>
+          <h3>Personal details</h3>
+          <p class="auth-note">Demo only: press Save to keep these details in browser memory for this page session. Don’t enter real personal information.</p>
+          <div class="customer-name-photo-row">
+            <label class="form-field">First name<input id="customer-first-name" type="text" autocomplete="off" placeholder="Enter first name"></label>
+            <button class="profile-picture-button" id="upload-profile-picture" type="button" aria-label="Add profile picture" title="Add profile picture">
+              <svg id="profile-picture-placeholder" viewBox="0 0 48 64" fill="none" aria-hidden="true"><rect x="2" y="2" width="44" height="60" rx="4" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="22" r="8" stroke="currentColor" stroke-width="2"/><path d="M10 52c1.5-9 6-14 14-14s12.5 5 14 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <img class="profile-picture-preview" id="profile-picture-preview" alt="" hidden>
+              <span class="profile-picture-plus" aria-hidden="true">+</span>
+            </button>
+          </div>
+          <label class="form-field">Last name<input id="customer-last-name" type="text" autocomplete="off" placeholder="Enter last name"></label>
+          <label class="form-field">Date of birth<input id="customer-date-of-birth" type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY"></label>
+          <input id="profile-picture-input" type="file" accept="image/*" hidden>
+          <p class="auth-note" id="profile-picture-status" role="status" aria-live="polite">Choose an image up to 5 MB.</p>
+        </div>
+        <div class="customer-payment-fields" id="customer-payment-fields" hidden>
+          <h3>Payment details</h3>
+          <p class="auth-note">Demo only: press Save to keep these details in browser memory for this page session. Payment processing isn’t connected; don’t enter real bank or payment information.</p>
+          <label class="form-field">Bank account number<input id="customer-bank-account" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter bank account number"></label>
+          <label class="form-field">IFSC code<input id="customer-ifsc" type="text" maxlength="11" autocomplete="off" autocapitalize="characters" placeholder="Enter IFSC code"></label>
+          <label class="form-field">UPI ID<input id="customer-upi" type="text" autocomplete="off" autocapitalize="off" placeholder="name@bank"></label>
+        </div>
+        <button class="checkout-button" id="save-customer-profile" type="button" hidden>Save</button>
+        <p class="auth-note" id="customer-save-status" role="status" aria-live="polite" hidden></p>
+        <div class="rider-profile-fields" id="rider-profile-fields" hidden>
+          <h3>Rider verification &amp; payout</h3>
+          <p class="auth-note">Demo only: details aren’t saved and are cleared when the profile closes. Verify checks formats only; no identity or bank records are checked. Don’t enter real personal or bank information.</p>
+          <label class="form-field">Aadhaar number<input id="rider-aadhaar" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Enter Aadhaar number"></label>
+          <label class="form-field">PAN card number<input id="rider-pan" type="text" maxlength="10" autocomplete="off" placeholder="Enter PAN card number"></label>
+          <label class="form-field">Two-wheeler vehicle number<input id="rider-vehicle" type="text" autocomplete="off" placeholder="Enter vehicle registration number"></label>
+          <label class="form-field">Bank account number<input id="rider-bank-account" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter bank account number"></label>
+          <label class="form-field">IFSC code<input id="rider-ifsc" type="text" maxlength="11" autocomplete="off" placeholder="Enter IFSC code"></label>
+          <button class="checkout-button" id="rider-verify-button" type="button">Verify profile</button>
+          <p class="auth-note" id="rider-verification-message" role="status" aria-live="polite"></p>
+        </div>
+        <button class="logout-button" id="logout-button" type="button">Log out</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script>
+    const restaurants = [
+      { name: "Luzmi Kitchen", type: "Restaurant", osmType: "node", id: 4696542890, icon: "🍽" },
+      { name: "Sakura Restaurant", type: "Restaurant", osmType: "node", id: 6440130585, icon: "🍱" },
+      { name: "Mellow", type: "Restaurant", osmType: "node", id: 6516579158, icon: "🍽" },
+      { name: "Forage", type: "Restaurant", osmType: "node", id: 6516579159, icon: "🍽" },
+      { name: "Spoon", type: "Restaurant", osmType: "node", id: 6516579164, icon: "🍽" },
+      { name: "JK & South Indian Fast Food", type: "Indian", osmType: "node", id: 6516579172, icon: "🍛" },
+      { name: "People s Cafe", type: "Cafe", osmType: "node", id: 6516579177, icon: "☕" },
+      { name: "Luxmi Kitchen", type: "Restaurant", osmType: "node", id: 6516579178, icon: "🍽" },
+      { name: "Adventure Cafe", type: "Cafe", osmType: "node", id: 6822221685, icon: "☕" },
+      { name: "Timber Cafe", type: "Cafe", osmType: "node", id: 6853195285, icon: "☕" },
+      { name: "Chapati & Samosa", type: "Restaurant", osmType: "node", id: 6853692986, icon: "🥟" },
+      { name: "Laziz Pizza", type: "Pizza", osmType: "node", id: 7035449585, icon: "🍕", googlePlaceId: "ChIJU6KO3UcmSTcRFms4lhN_wHo" },
+      { name: "Delicious Food Restaurant", type: "Restaurant", osmType: "node", id: 7041285685, icon: "🍽" },
+      { name: "Subway Imphal", type: "Sandwiches", osmType: "node", id: 9295908306, icon: "🥪" },
+      { name: "KFC (Kentucky Fried Chicken)", type: "Fried chicken", osmType: "node", id: 11254791656, icon: "🍗" },
+      { name: "D-Box Cafe", type: "Cafe", osmType: "way", id: 586968735, icon: "☕" }
+    ];
+    const riderOrders = [
+      { id: "ACH-2083", restaurant: "Sakura Restaurant", location: "NH2, New Lambulane, Imphal East", latitude: 24.8108758, longitude: 93.9384031, status: "Assigned", fee: 75 },
+      { id: "ACH-2078", restaurant: "Laziz Pizza", location: "Tiddim Road, Tulihal, Imphal West", latitude: 24.7930777, longitude: 93.9279594, status: "Picked up", fee: 90 },
+      { id: "ACH-2071", restaurant: "KFC (Kentucky Fried Chicken)", location: "Loklaobung Bamon-Leikai Road, Babupara", latitude: 24.7896188, longitude: 93.9414075, status: "Delivered", fee: 80, tip: 0, deliveredAt: new Date().toISOString() },
+      { id: "ACH-2068", restaurant: "D-Box Cafe", location: "NH102, Babupara, Imphal", latitude: 24.7814051, longitude: 93.9392532, status: "Delivered", fee: 65, tip: 0, deliveredAt: new Date().toISOString() }
+    ];
+    const dishes = [
+      { id: 1, name: "Chicken Biryani", restaurantName: "Mellow", desc: "Chicken and aromatic spiced rice.", price: 249, category: "Biryani", image: "https://images.unsplash.com/photo-1631515242808-497c3fbd3972?auto=format&fit=crop&w=700&q=82" },
+      { id: 2, name: "Butter Chicken", restaurantName: "Mellow", desc: "Chicken in a creamy tomato-based sauce.", price: 299, category: "Chicken", image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=700&q=82" },
+      { id: 3, name: "Chilli Chicken", restaurantName: "Mellow", desc: "Tender chicken tossed in a spicy chilli sauce.", price: 229, category: "Chicken", image: "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=700&q=82" },
+      { id: 4, name: "Chicken Fried Rice", restaurantName: "Mellow", desc: "Fried rice with chicken.", price: 199, category: "Rice", image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=700&q=82" },
+      { id: 5, name: "Barbecued Pork Ribs", restaurantName: "Mellow", desc: "Smoky barbecue-glazed pork ribs.", price: 399, category: "Pork", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=82" },
+      { id: 6, name: "Chicken and Corn Soup", restaurantName: "Mellow", desc: "Chicken and corn soup.", price: 149, category: "Soup", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=700&q=82" },
+      { id: 7, name: "Garlic Cheese Bread", restaurantName: "Laziz Pizza", desc: "Toasted garlic bread topped with melted cheese.", price: 149, category: "Sides", image: "https://images.unsplash.com/photo-1573140247632-f8fd74997d5c?auto=format&fit=crop&w=700&q=82" },
+      { id: 8, name: "Peri Peri French Fries", restaurantName: "Laziz Pizza", desc: "French fries seasoned with peri peri.", price: 129, category: "Sides", image: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=700&q=82" },
+      { id: 9, name: "Chicken Nuggets", restaurantName: "Laziz Pizza", desc: "Crispy golden chicken nuggets.", price: 169, category: "Snacks", image: "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=700&q=82" }
+    ];
+    const categoryIcons = { All: "✦", Biryani: "🍛", Chicken: "🍗", Rice: "🍚", Pork: "🍖", Soup: "🥣", Sides: "🧄", Snacks: "🍟" };
+    const cart = new Map();
+    let activeCategory = "All";
+    let selectedDeliveryLocation = "Imphal, Manipur";
+    let selectedDeliveryAddress = { houseFlat: "", floorNumber: "", buildingStreet: "", areaLocality: "", landmark: "", instructions: "" };
+    let selectedLocationPhotoFiles = [];
+    let locationPhotoPreviewUrls = [];
+    let selectedLocationCoordinates = null;
+    let pendingLocationCoordinates = null;
+    let deliveryMap = null;
+    let deliveryMarker = null;
+    let currentAccount = null;
+    let riderGpsWatchId = null;
+    let riderLastGpsFix = null;
+    let riderDailyStats = { distanceKm: 0, target: 500 };
+    let riderStatsStorageKey = "";
+    let currentRiderView = "home";
+    let riderShiftStorageKey = "";
+    let bookedRiderShiftKeys = [];
+    let restaurantDetailsTrigger = null;
+    let activeRole = "customer";
+    let accountRestoreMessage = "";
+    let signupOtpChallengeId = "";
+    let signupOtpEmail = "";
+    let signupOtpPhone = "";
+    let signupOtpVerified = false;
+    const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+    const localDateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+    function riderStorageAccountKey() {
+      if (!currentAccount || currentAccount.role !== "rider") return "";
+      return currentAccount.id || (currentAccount.isDemo ? "demo" : "account");
+    }
+
+    function riderStorageKeyForToday() {
+      const accountKey = riderStorageAccountKey();
+      if (!accountKey) return "";
+      return `achapot-rider-day:${accountKey}:${localDateKey(new Date())}`;
+    }
+
+    function loadRiderDailyStats() {
+      const key = riderStorageKeyForToday();
+      if (key === riderStatsStorageKey) return;
+      riderLastGpsFix = null;
+      riderDailyStats = { distanceKm: 0, target: 500 };
+      let saved;
+      try {
+        saved = localStorage.getItem(key);
+      } catch {
+        throw new Error("This browser blocked local storage. Enable site storage to save today’s GPS distance.");
+      }
+      let parsed = null;
+      if (saved !== null) {
+        try {
+          parsed = JSON.parse(saved);
+        } catch {
+          throw new Error("Saved rider meter data is unreadable. Clear this site’s stored data to start a fresh meter.");
+        }
+        if (!parsed || !Number.isFinite(parsed.distanceKm) || parsed.distanceKm < 0 ||
+            !Number.isFinite(parsed.target) || parsed.target < 1 || parsed.target > 100000) {
+          throw new Error("Saved rider meter data is invalid. Clear this site’s stored data to start a fresh meter.");
+        }
+      }
+      riderStatsStorageKey = key;
+      riderDailyStats = {
+        distanceKm: parsed?.distanceKm || 0,
+        target: parsed?.target || 500
+      };
+    }
+
+    function saveRiderDailyStats() {
+      try {
+        localStorage.setItem(riderStatsStorageKey, JSON.stringify(riderDailyStats));
+      } catch {
+        throw new Error("Today’s meter could not be saved in this browser. Enable site storage and try again.");
+      }
+    }
+
+    function haversineDistanceMeters(first, second) {
+      const radians = degrees => degrees * Math.PI / 180;
+      const latitudeDelta = radians(second.latitude - first.latitude);
+      const longitudeDelta = radians(second.longitude - first.longitude);
+      const a = Math.sin(latitudeDelta / 2) ** 2 +
+        Math.cos(radians(first.latitude)) * Math.cos(radians(second.latitude)) *
+        Math.sin(longitudeDelta / 2) ** 2;
+      return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function googleMapsSearchUrl(query, placeId) {
+      const url = new URL("https://www.google.com/maps/search/");
+      url.searchParams.set("api", "1");
+      url.searchParams.set("query", query);
+      if (placeId) url.searchParams.set("query_place_id", placeId);
+      return url.toString();
+    }
+
+    function googleMapsRestaurantUrl(restaurant) {
+      return googleMapsSearchUrl(`${restaurant.name}, Imphal, Manipur`, restaurant.googlePlaceId);
+    }
+
+    function openRestaurantDetails(dish, trigger) {
+      const restaurant = restaurants.find(item => item.name === dish.restaurantName);
+      if (!restaurant) {
+        console.error(`No restaurant details found for ${dish.name}.`);
+        return;
+      }
+      restaurantDetailsTrigger = trigger;
+      document.getElementById("restaurant-detail-icon").textContent = restaurant.icon;
+      document.getElementById("restaurant-detail-type").textContent = restaurant.type;
+      document.getElementById("restaurant-detail-name").textContent = restaurant.name;
+      document.getElementById("restaurant-detail-location").textContent = "Imphal, Manipur";
+      document.getElementById("restaurant-detail-map").href = googleMapsRestaurantUrl(restaurant);
+      const restaurantDishes = dishes.filter(item => item.restaurantName === restaurant.name);
+      document.getElementById("restaurant-menu-list").innerHTML = restaurantDishes.length ? restaurantDishes.map(item => `
+        <article class="restaurant-menu-item">
+          <div><h4>${item.name}</h4><p>${item.desc}</p></div>
+          <div class="restaurant-menu-actions"><span class="restaurant-menu-price">${money(item.price)}</span><button class="restaurant-menu-add" type="button" data-add-restaurant-menu="${item.id}" aria-label="Add ${item.name} to your order">Add</button></div>
+        </article>`).join("") : `<p class="restaurant-menu-note">No menu items are listed yet.</p>`;
+      document.getElementById("restaurant-menu-status").textContent = "";
+      document.getElementById("restaurant-modal").classList.add("open");
+      document.getElementById("close-restaurant-modal").focus();
+    }
+
+    function closeRestaurantDetails() {
+      document.getElementById("restaurant-modal").classList.remove("open");
+      if (restaurantDetailsTrigger?.isConnected) restaurantDetailsTrigger.focus();
+      restaurantDetailsTrigger = null;
+    }
+
+    function renderRiderEarnings() {
+      const now = new Date();
+      const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 7);
+      const orders = riderOrders.filter(order => {
+        if (order.status !== "Delivered" || !order.deliveredAt) return false;
+        const deliveredAt = new Date(order.deliveredAt);
+        return !Number.isNaN(deliveredAt.getTime()) && deliveredAt >= weekStart && deliveredAt < weekEnd;
+      });
+      const deliveryPay = orders.reduce((total, order) => total + order.fee, 0);
+      const tips = orders.reduce((total, order) => total + (Number.isFinite(order.tip) ? Math.max(0, order.tip) : 0), 0);
+      document.getElementById("rider-week-total").textContent = money(deliveryPay + tips);
+      document.getElementById("rider-week-delivery-pay").textContent = money(deliveryPay);
+      document.getElementById("rider-week-tips").textContent = money(tips);
+      document.getElementById("rider-week-order-count").textContent = orders.length;
+      document.getElementById("rider-week-range").textContent =
+        `${weekStart.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${new Date(weekEnd.getTime() - 1).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
+      const groupedOrders = new Map();
+      orders.forEach(order => {
+        const dateKey = localDateKey(new Date(order.deliveredAt));
+        if (!groupedOrders.has(dateKey)) groupedOrders.set(dateKey, []);
+        groupedOrders.get(dateKey).push(order);
+      });
+      const history = [...groupedOrders.entries()].sort(([first], [second]) => second.localeCompare(first));
+      document.getElementById("rider-history-list").innerHTML = history.length
+        ? history.map(([dateKey, dayOrders]) => {
+          const day = new Date(`${dateKey}T00:00:00`);
+          const dayTotal = dayOrders.reduce((total, order) =>
+            total + order.fee + (Number.isFinite(order.tip) ? Math.max(0, order.tip) : 0), 0);
+          return `
+            <article class="rider-history-day">
+              <div class="rider-history-day-head"><span>${day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</span><span class="rider-history-day-total">${money(dayTotal)}</span></div>
+              ${dayOrders.map(order => {
+                const tip = Number.isFinite(order.tip) ? Math.max(0, order.tip) : 0;
+                return `<div class="rider-history-order">
+                  <div class="rider-history-order-detail"><strong>${order.restaurant}</strong><span>Order ${order.id} · Delivery pay ${money(order.fee)} · Customer tip ${money(tip)}</span></div>
+                  <span class="rider-history-order-amount">${money(order.fee + tip)}</span>
+                </div>`;
+              }).join("")}
+            </article>`;
+        }).join("")
+        : `<p class="rider-history-empty">No delivered orders recorded this week.</p>`;
+    }
+
+    function riderShiftStorageKeyForAccount() {
+      const accountKey = riderStorageAccountKey();
+      return accountKey ? `achapot-rider-shifts:${accountKey}` : "";
+    }
+
+    function loadBookedRiderShifts() {
+      const key = riderShiftStorageKeyForAccount();
+      if (key === riderShiftStorageKey) return;
+      let saved;
+      try {
+        saved = localStorage.getItem(key);
+      } catch {
+        throw new Error("This browser blocked local storage. Enable site storage to save shift bookings.");
+      }
+      let parsed = [];
+      if (saved !== null) {
+        try {
+          parsed = JSON.parse(saved);
+        } catch {
+          throw new Error("Saved shift bookings are unreadable. Clear this site’s stored data to book again.");
+        }
+        if (!Array.isArray(parsed) || parsed.some(shift => typeof shift !== "string" || shift.length > 80)) {
+          throw new Error("Saved shift bookings are invalid. Clear this site’s stored data to book again.");
+        }
+      }
+      riderShiftStorageKey = key;
+      bookedRiderShiftKeys = parsed;
+    }
+
+    function saveBookedRiderShifts() {
+      try {
+        localStorage.setItem(riderShiftStorageKey, JSON.stringify(bookedRiderShiftKeys));
+      } catch {
+        throw new Error("Shift booking could not be saved in this browser. Enable site storage and try again.");
+      }
+    }
+
+    function getAvailableRiderShifts() {
+      const now = new Date();
+      const definitions = [
+        { id: "morning", label: "Morning", startHour: 8, endHour: 12 },
+        { id: "afternoon", label: "Afternoon", startHour: 12, endHour: 16 },
+        { id: "evening", label: "Evening", startHour: 16, endHour: 20 }
+      ];
+      const shifts = [];
+      for (let offset = 0; offset < 7; offset += 1) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+        const dateKey = localDateKey(day);
+        const dayLabel = offset === 0
+          ? "Today"
+          : offset === 1
+            ? "Tomorrow"
+            : day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+        definitions.forEach(definition => {
+          const start = new Date(day);
+          start.setHours(definition.startHour, 0, 0, 0);
+          if (start <= now) return;
+          const end = new Date(day);
+          end.setHours(definition.endHour, 0, 0, 0);
+          const timeLabel = date => date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+          shifts.push({
+            key: `${dateKey}:${definition.id}`,
+            dayLabel,
+            label: definition.label,
+            time: `${timeLabel(start)} – ${timeLabel(end)}`
+          });
+        });
+      }
+      return shifts;
+    }
+
+    function renderRiderShifts() {
+      const status = document.getElementById("rider-shift-status");
+      try {
+        loadBookedRiderShifts();
+      } catch (error) {
+        status.textContent = error.message;
+        document.getElementById("rider-shift-list").innerHTML = "";
+        return;
+      }
+      const shiftsByDay = new Map();
+      getAvailableRiderShifts().forEach(shift => {
+        if (!shiftsByDay.has(shift.dayLabel)) shiftsByDay.set(shift.dayLabel, []);
+        shiftsByDay.get(shift.dayLabel).push(shift);
+      });
+      const days = [...shiftsByDay.entries()];
+      status.textContent = "";
+      document.getElementById("rider-shift-list").innerHTML = days.length
+        ? days.map(([dayLabel, shifts]) => `
+          <article class="rider-shift-day">
+            <h3>${dayLabel}</h3>
+            ${shifts.map(shift => {
+              const booked = bookedRiderShiftKeys.includes(shift.key);
+              return `<div class="rider-shift-row">
+                <span>${shift.label} · ${shift.time}</span>
+                <button class="rider-shift-book${booked ? " booked" : ""}" type="button" data-rider-shift="${shift.key}" aria-pressed="${booked}">${booked ? "Booked" : "Book shift"}</button>
+              </div>`;
+            }).join("")}
+          </article>`).join("")
+        : `<p class="rider-history-empty">No upcoming shifts are available.</p>`;
+    }
+
+    function setRiderView(view, shouldScroll = true) {
+      const views = {
+        home: document.getElementById("rider-home-view"),
+        earnings: document.getElementById("rider-earnings-view"),
+        shifts: document.getElementById("rider-shifts-view")
+      };
+      if (!views[view]) return;
+      currentRiderView = view;
+      Object.entries(views).forEach(([name, section]) => {
+        section.hidden = name !== view;
+      });
+      document.querySelectorAll("[data-rider-view]").forEach(button => {
+        const selected = button.dataset.riderView === view;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-current", selected ? "page" : "false");
+      });
+      if (view === "earnings") renderRiderEarnings();
+      if (view === "shifts") renderRiderShifts();
+      if (shouldScroll) window.scrollTo(0, 0);
+    }
+
+    function renderRiderDashboard() {
+      setRiderOnlineState(riderGpsWatchId !== null);
+      const today = localDateKey(new Date());
+      const completed = riderOrders.filter(order => order.status === "Delivered" &&
+        order.deliveredAt && localDateKey(new Date(order.deliveredAt)) === today);
+      const active = riderOrders.filter(order => order.status !== "Delivered");
+      const earnings = completed.reduce((sum, order) => sum + order.fee, 0);
+      const gpsStatus = document.getElementById("rider-gps-status");
+      try {
+        loadRiderDailyStats();
+        document.getElementById("rider-distance").textContent = riderDailyStats.distanceKm.toFixed(2);
+      } catch (error) {
+        gpsStatus.textContent = error.message;
+      }
+      document.getElementById("rider-earnings").textContent = money(earnings);
+      const earningsMeter = document.getElementById("rider-earnings-progress");
+      earningsMeter.max = riderDailyStats.target;
+      earningsMeter.value = Math.min(earnings, riderDailyStats.target);
+      document.getElementById("rider-daily-target").value = riderDailyStats.target;
+      document.getElementById("rider-meter-caption").textContent =
+        `${money(earnings)} of ${money(riderDailyStats.target)} target`;
+      document.getElementById("rider-active-count").textContent = active.length;
+      document.getElementById("rider-completed-count").textContent = completed.length;
+      document.getElementById("rider-order-list").innerHTML = riderOrders.map(order => {
+        const action = {
+          Assigned: "Accept order",
+          Accepted: "Mark picked up",
+          "Picked up": "Mark delivered"
+        }[order.status];
+        const statusClass = order.status === "Delivered" ? " delivered" : "";
+        const earningLabel = order.status === "Delivered" ? "Earned" : "Delivery fee";
+        const mapUrl = googleMapsSearchUrl(`${order.latitude},${order.longitude}`);
+        const actionControl = action
+          ? `<button class="rider-action" type="button" data-rider-order="${order.id}">${action}</button>`
+          : `<span class="rider-done">Completed ✓</span>`;
+        return `
+          <article class="rider-order-card">
+            <div class="rider-order-top"><span class="rider-order-id">ORDER ${order.id}</span><span class="rider-order-status${statusClass}">${order.status}</span></div>
+            <h3>${order.restaurant}</h3>
+            <div class="rider-pickup"><span>⌖ ${order.location}</span><a href="${mapUrl}" target="_blank" rel="noopener noreferrer" aria-label="Open ${order.restaurant} pickup location in a map">View map ↗</a></div>
+            <div class="rider-order-bottom"><span class="rider-order-earning">${earningLabel}: ₹${order.fee}</span>${actionControl}</div>
+          </article>`;
+      }).join("");
+    }
+
+    function setRiderOnlineState(isOnline) {
+      const toggle = document.getElementById("rider-online-toggle");
+      toggle.classList.toggle("online", isOnline);
+      toggle.setAttribute("aria-checked", String(isOnline));
+      document.getElementById("rider-online-label").textContent = isOnline ? "Online" : "Offline";
+    }
+
+    function stopRiderGpsTracking(statusMessage) {
+      if (riderGpsWatchId !== null) {
+        navigator.geolocation.clearWatch(riderGpsWatchId);
+        riderGpsWatchId = null;
+      }
+      riderLastGpsFix = null;
+      setRiderOnlineState(false);
+      if (statusMessage) document.getElementById("rider-gps-status").textContent = statusMessage;
+    }
+
+    function handleRiderGpsPosition(position) {
+      if (riderGpsWatchId === null) return;
+      const status = document.getElementById("rider-gps-status");
+      try {
+        loadRiderDailyStats();
+      } catch (error) {
+        stopRiderGpsTracking(error.message);
+        return;
+      }
+      document.getElementById("rider-distance").textContent = riderDailyStats.distanceKm.toFixed(2);
+      const fix = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        timestamp: position.timestamp
+      };
+      if (!Number.isFinite(fix.latitude) || !Number.isFinite(fix.longitude) ||
+          !Number.isFinite(fix.accuracy) || !Number.isFinite(fix.timestamp)) {
+        status.textContent = "GPS returned an invalid location fix. Waiting for a valid fix.";
+        return;
+      }
+      if (fix.accuracy > 50) {
+        status.textContent = `GPS accuracy is too low (${Math.round(fix.accuracy)} m). Waiting for a clearer fix.`;
+        return;
+      }
+      if (riderLastGpsFix) {
+        const elapsedSeconds = (fix.timestamp - riderLastGpsFix.timestamp) / 1000;
+        const segmentMeters = haversineDistanceMeters(riderLastGpsFix, fix);
+        if (elapsedSeconds > 0 && segmentMeters / elapsedSeconds > 45) {
+          riderLastGpsFix = fix;
+          status.textContent = "An implausible GPS jump was ignored. Tracking continues from the latest fix.";
+          return;
+        }
+        if (segmentMeters >= 4) {
+          riderDailyStats.distanceKm += segmentMeters / 1000;
+          try {
+            saveRiderDailyStats();
+          } catch (error) {
+            riderDailyStats.distanceKm -= segmentMeters / 1000;
+            stopRiderGpsTracking(error.message);
+            return;
+          }
+        }
+      }
+      riderLastGpsFix = fix;
+      document.getElementById("rider-distance").textContent = riderDailyStats.distanceKm.toFixed(2);
+      status.textContent = `GPS tracking is on · accuracy ±${Math.round(fix.accuracy)} m`;
+    }
+
+    function startRiderGpsTracking() {
+      const status = document.getElementById("rider-gps-status");
+      if (!currentAccount || currentAccount.role !== "rider") return;
+      if (!navigator.geolocation) {
+        status.textContent = "GPS is unavailable in this browser. Distance tracking cannot start.";
+        return;
+      }
+      if (riderGpsWatchId !== null) return;
+      try {
+        loadRiderDailyStats();
+      } catch (error) {
+        status.textContent = error.message;
+        return;
+      }
+      status.textContent = "Requesting GPS permission…";
+      try {
+        riderGpsWatchId = navigator.geolocation.watchPosition(handleRiderGpsPosition, error => {
+          const message = error.code === error.PERMISSION_DENIED
+            ? "GPS permission was denied. Allow location access in browser settings, then try again."
+            : error.code === error.POSITION_UNAVAILABLE
+              ? "GPS location is temporarily unavailable. Tracking will keep trying."
+              : "GPS is taking too long to respond. Tracking will keep trying.";
+          if (error.code === error.PERMISSION_DENIED) stopRiderGpsTracking(message);
+          else document.getElementById("rider-gps-status").textContent = message;
+        }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+        setRiderOnlineState(true);
+      } catch (error) {
+        stopRiderGpsTracking("Could not start GPS. Check this device’s location settings and try again.");
+        console.error("Rider GPS could not start.", error);
+      }
+    }
+
+    async function authApiRequest(path, body) {
+      let response;
+      try {
+        response = await fetch(path, {
+          method: body === undefined ? "GET" : "POST",
+          credentials: "same-origin",
+          headers: body === undefined ? {} : { "Content-Type": "application/json" },
+          body: body === undefined ? undefined : JSON.stringify(body)
+        });
+      } catch (error) {
+        if (error instanceof TypeError) {
+          throw new Error("The ACHAPOT service is unavailable. Check your internet connection and try again.");
+        }
+        throw error;
+      }
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("The local service returned an invalid response.");
+      }
+      if (!response.ok) throw new Error(result.error || "The request failed.");
+      return result;
+    }
+
+    function isE164Phone(phone) {
+      return /^\+[1-9]\d{1,14}$/.test(phone);
+    }
+
+    function setAccountSession(account) {
+      if (!currentAccount || currentAccount.role !== account.role || currentAccount.email !== account.email) {
+        currentRiderView = "home";
+      }
+      currentAccount = account;
+      activeRole = account.role;
+      renderAccount();
+    }
+
+    function updateAuthRoleCopy() {
+      const isRider = activeRole === "rider";
+      const isRegistering = !document.getElementById("register-form").hidden;
+      document.getElementById("account-title").textContent = isRegistering
+        ? isRider ? "Create rider account" : "Create your account"
+        : isRider ? "Delivery rider access" : "Welcome to ACHAPOT";
+      document.getElementById("auth-description").textContent = isRegistering
+        ? isRider
+          ? "Create a delivery rider account to access your rider portal."
+          : "Create an account to get started. Customer sign-up requires email verification."
+        : isRider
+          ? "Log in to access your rider portal."
+          : "Log in to order from ACHAPOT.";
+      document.querySelectorAll(".auth-role-tab").forEach(tab => {
+        const selected = tab.dataset.accountRole === activeRole;
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-pressed", String(selected));
+      });
+      updateSignupActions();
+    }
+
+    function renderAccount() {
+      const button = document.getElementById("account-button");
+      const cartButton = document.getElementById("open-cart");
+      const customerMain = document.getElementById("customer-main");
+      const riderMain = document.getElementById("rider-main");
+      const authPanel = document.getElementById("auth-panel");
+      const accountPanel = document.getElementById("account-panel");
+      const customerProfileFields = document.getElementById("customer-profile-fields");
+      const customerPaymentFields = document.getElementById("customer-payment-fields");
+      const riderProfileFields = document.getElementById("rider-profile-fields");
+      const saveCustomerProfile = document.getElementById("save-customer-profile");
+      const customerSaveStatus = document.getElementById("customer-save-status");
+      closeAccountMenu();
+      if (currentAccount) {
+        const isRider = currentAccount.role === "rider";
+        button.removeAttribute("aria-haspopup");
+        document.querySelector(".account-menu-caret").hidden = false;
+        cartButton.hidden = isRider;
+        document.getElementById("rider-online-toggle").hidden = !isRider;
+        document.getElementById("choose-location").hidden = isRider;
+        document.getElementById("rider-zone-control").hidden = !isRider;
+        document.getElementById("rider-bottom-nav").hidden = !isRider;
+        if (isRider) setRiderView(currentRiderView, false);
+        else {
+          currentRiderView = "home";
+          setRiderView("home", false);
+        }
+        if (!isRider) stopRiderGpsTracking("Offline. Switch Online to enable GPS on this rider device.");
+        const isDemoCustomer = !isRider && currentAccount.isDemo;
+        customerMain.hidden = isRider;
+        riderMain.hidden = !isRider;
+        customerProfileFields.hidden = !isDemoCustomer;
+        customerPaymentFields.hidden = !isDemoCustomer;
+        saveCustomerProfile.hidden = !isDemoCustomer;
+        customerSaveStatus.hidden = !isDemoCustomer;
+        riderProfileFields.hidden = !isRider;
+        document.getElementById("close-account-modal").hidden = false;
+        const profile = currentAccount.profile || {};
+        const firstName = profile.firstName || "";
+        const lastName = profile.lastName || "";
+        const profileName = [firstName, lastName].filter(Boolean).join(" ");
+        document.getElementById("customer-first-name").value = firstName;
+        document.getElementById("customer-last-name").value = lastName;
+        document.getElementById("customer-date-of-birth").value = profile.dateOfBirth || "";
+        const paymentDetails = profile.paymentDetails || {};
+        document.getElementById("customer-bank-account").value = paymentDetails.bankAccountNumber || "";
+        document.getElementById("customer-ifsc").value = paymentDetails.ifscCode || "";
+        document.getElementById("customer-upi").value = paymentDetails.upiId || "";
+        customerSaveStatus.textContent = profile.saved
+          ? "Saved for this page session only. Cleared when you log out or reload."
+          : "Changes are not saved yet.";
+        document.getElementById("account-button-label").textContent = `Hi, ${firstName || currentAccount.name.split(" ")[0]}`;
+        const accountAvatar = document.getElementById("account-avatar");
+        accountAvatar.hidden = isRider || !currentAccount.isDemo || !currentAccount.profilePictureUrl;
+        if (currentAccount.profilePictureUrl) accountAvatar.src = currentAccount.profilePictureUrl;
+        else accountAvatar.removeAttribute("src");
+        const profilePicturePreview = document.getElementById("profile-picture-preview");
+        profilePicturePreview.hidden = isRider || !currentAccount.isDemo || !currentAccount.profilePictureUrl;
+        if (currentAccount.profilePictureUrl) profilePicturePreview.src = currentAccount.profilePictureUrl;
+        else profilePicturePreview.removeAttribute("src");
+        document.getElementById("upload-profile-picture").setAttribute("aria-label", currentAccount.profilePictureUrl ? "Change profile picture" : "Add profile picture");
+        document.getElementById("upload-profile-picture").title = currentAccount.profilePictureUrl ? "Change profile picture" : "Add profile picture";
+        authPanel.hidden = true;
+        accountPanel.hidden = false;
+        document.getElementById("account-greeting").textContent = `Hello, ${profileName || currentAccount.name}`;
+        document.getElementById("account-role").textContent = isRider ? "Delivery rider account" : "Customer account";
+        if (currentAccount.isDemo) {
+          document.getElementById("account-role").textContent = isRider ? "Demo delivery rider" : "Demo customer";
+          document.getElementById("account-session-note").textContent = "Demo access lasts until you reload this page. No account was created.";
+        } else {
+          document.getElementById("account-session-note").textContent = "You’re signed in on this browser.";
+        }
+        document.getElementById("account-email").textContent = currentAccount.email;
+        document.getElementById("account-phone").textContent = currentAccount.phone || "No phone number on file";
+        document.getElementById("account-menu-name").textContent = profileName || currentAccount.name;
+        document.getElementById("account-menu-role").textContent = document.getElementById("account-role").textContent;
+        document.getElementById("account-menu-email").textContent = currentAccount.email;
+        document.getElementById("account-menu-phone").textContent = currentAccount.phone || "No phone number on file";
+        document.getElementById("name").value = profileName || currentAccount.name;
+        document.getElementById("checkout-form").elements.phone.value = currentAccount.phone || "";
+        document.getElementById("rider-welcome").textContent = `Welcome back, ${currentAccount.name}. Your assigned orders are below.`;
+        if (isRider) renderRiderDashboard();
+      } else {
+        button.setAttribute("aria-haspopup", "dialog");
+        document.querySelector(".account-menu-caret").hidden = true;
+        document.getElementById("account-menu-name").textContent = "";
+        document.getElementById("account-menu-role").textContent = "";
+        document.getElementById("account-menu-email").textContent = "";
+        document.getElementById("account-menu-phone").textContent = "";
+        cartButton.hidden = false;
+        stopRiderGpsTracking("Offline. Switch Online to enable GPS on this rider device.");
+        document.getElementById("rider-online-toggle").hidden = true;
+        document.getElementById("choose-location").hidden = false;
+        document.getElementById("rider-zone-control").hidden = true;
+        document.getElementById("rider-bottom-nav").hidden = true;
+        currentRiderView = "home";
+        setRiderView("home", false);
+        customerMain.hidden = true;
+        riderMain.hidden = true;
+        customerProfileFields.hidden = true;
+        customerPaymentFields.hidden = true;
+        saveCustomerProfile.hidden = true;
+        customerSaveStatus.hidden = true;
+        riderProfileFields.hidden = true;
+        document.getElementById("close-account-modal").hidden = true;
+        document.getElementById("account-button-label").textContent = "Sign in / Register";
+        const accountAvatar = document.getElementById("account-avatar");
+        accountAvatar.hidden = true;
+        accountAvatar.removeAttribute("src");
+        const profilePicturePreview = document.getElementById("profile-picture-preview");
+        profilePicturePreview.hidden = true;
+        profilePicturePreview.removeAttribute("src");
+        document.getElementById("upload-profile-picture").setAttribute("aria-label", "Add profile picture");
+        document.getElementById("upload-profile-picture").title = "Add profile picture";
+        authPanel.hidden = false;
+        accountPanel.hidden = true;
+      }
+      updateAuthRoleCopy();
+    }
+
+    function showAuthMessage(message) {
+      document.getElementById("auth-message").textContent = message;
+    }
+
+    function updateSignupActions() {
+      const submitButton = document.getElementById("register-submit");
+      const sendButton = document.getElementById("send-signup-otp");
+      if (submitButton) submitButton.textContent = "Create account";
+      if (sendButton) {
+        const email = document.querySelector("#register-form [name='email']").value.trim();
+        sendButton.hidden = !email;
+        sendButton.textContent = signupOtpChallengeId
+          ? "Resend email verification code"
+          : "Send email verification code";
+      }
+    }
+
+    function resetSignupOtpFlow() {
+      signupOtpChallengeId = "";
+      signupOtpEmail = "";
+      signupOtpPhone = "";
+      signupOtpVerified = false;
+      const step = document.getElementById("signup-otp-step");
+      const code = document.getElementById("signup-otp-code");
+      if (step) step.hidden = true;
+      if (code) {
+        code.value = "";
+        code.required = false;
+      }
+      updateSignupActions();
+    }
+
+    async function requestSignupEmailOtp(email, phone) {
+      const sendButton = document.getElementById("send-signup-otp");
+      sendButton.disabled = true;
+      try {
+        const result = await authApiRequest("/api/otp/request", {
+          role: "customer",
+          purpose: "signup",
+          email,
+          phone
+        });
+        const form = document.getElementById("register-form");
+        const stillMatches = activeRole === "customer" &&
+          form.elements.email.value.trim().toLowerCase() === email &&
+          form.elements.phone.value.trim() === phone &&
+          document.getElementById("account-modal").classList.contains("open");
+        if (!stillMatches) {
+          resetSignupOtpFlow();
+          showAuthMessage("Your signup details changed. Request a new verification code.");
+          return;
+        }
+        signupOtpChallengeId = result.challengeId;
+        signupOtpEmail = email;
+        signupOtpPhone = phone;
+        signupOtpVerified = false;
+        const step = document.getElementById("signup-otp-step");
+        const code = document.getElementById("signup-otp-code");
+        step.hidden = false;
+        code.required = true;
+        code.value = "";
+        updateSignupActions();
+        code.focus();
+        showAuthMessage(`A verification code was sent to ${email}. Enter it below to continue.`);
+      } finally {
+        sendButton.disabled = false;
+      }
+    }
+
+    function closeAccountModal() {
+      if (!currentAccount) return;
+      resetSignupOtpFlow();
+      document.querySelectorAll("#rider-profile-fields input").forEach(input => {
+        input.value = "";
+      });
+      document.querySelectorAll("#customer-payment-fields input").forEach(input => {
+        input.value = "";
+      });
+      document.getElementById("profile-picture-input").value = "";
+      document.querySelectorAll("#login-form input[type='password'], #register-form input[type='password']").forEach(input => {
+        input.value = "";
+      });
+      document.getElementById("rider-verification-message").textContent = "";
+      document.getElementById("account-modal").classList.remove("open");
+    }
+
+    function openAccountModal() {
+      showAuthMessage(accountRestoreMessage);
+      renderAccount();
+      document.getElementById("account-modal").classList.add("open");
+    }
+
+    function closeAccountMenu() {
+      const panel = document.getElementById("account-menu-panel");
+      if (!panel) return;
+      panel.hidden = true;
+      document.getElementById("account-button").setAttribute("aria-expanded", "false");
+    }
+
+    function toggleAccountMenu() {
+      if (!currentAccount) {
+        openAccountModal();
+        return;
+      }
+      const panel = document.getElementById("account-menu-panel");
+      const isOpening = panel.hidden;
+      panel.hidden = !isOpening;
+      document.getElementById("account-button").setAttribute("aria-expanded", String(isOpening));
+      if (isOpening) document.getElementById("account-menu-profile").focus();
+    }
+
+    function renderCategories() {
+      const categories = ["All", ...new Set(dishes.map(dish => dish.category))];
+      document.getElementById("categories").innerHTML = categories.map(category =>
+        `<button class="category${category === activeCategory ? " active" : ""}" type="button" data-category="${category}"><span>${categoryIcons[category]}</span>${category}</button>`
+      ).join("");
+    }
+
+    function renderMenu() {
+      const query = document.getElementById("search").value.trim().toLowerCase();
+      const filtered = dishes.filter(dish =>
+        (activeCategory === "All" || dish.category === activeCategory) &&
+        `${dish.name} ${dish.desc} ${dish.category}`.toLowerCase().includes(query)
+      );
+      document.getElementById("menu-grid").innerHTML = filtered.length ? filtered.map(dish => `
+        <article class="food-card">
+          <div class="food-photo"><img src="${dish.image}" alt="${dish.name}" loading="lazy"></div>
+          <div class="food-info">
+            <div class="food-title-row"><h3>${dish.name}</h3></div>
+            <button class="food-source" type="button" data-restaurant-details="${dish.id}" aria-label="View ${dish.restaurantName} details for ${dish.name}">${dish.restaurantName} ↗</button>
+            <p>${dish.desc}</p>
+            <div class="food-bottom"><span class="price">${money(dish.price)}</span><button class="add-button" type="button" data-add="${dish.id}" aria-label="Add ${dish.name} to your order">+</button></div>
+          </div>
+        </article>`).join("") : `<div class="empty-results">No dishes found. Try another search or category.</div>`;
+    }
+
+    function renderCart() {
+      const entries = [...cart.entries()];
+      const count = entries.reduce((sum, [, quantity]) => sum + quantity, 0);
+      const subtotal = entries.reduce((sum, [id, quantity]) => sum + dishes.find(dish => dish.id === id).price * quantity, 0);
+      const delivery = subtotal ? 39 : 0;
+      document.getElementById("cart-count").textContent = count;
+      document.getElementById("cart-trigger-count").textContent = count ? `Cart · ${count}` : "Cart";
+      document.getElementById("open-cart").setAttribute("aria-label", `Open cart${count ? `, ${count} item${count === 1 ? "" : "s"}` : ""}`);
+      document.getElementById("subtotal").textContent = money(subtotal);
+      document.getElementById("delivery-fee").textContent = money(delivery);
+      document.getElementById("total").textContent = money(subtotal + delivery);
+      document.getElementById("modal-total").textContent = money(subtotal + delivery);
+      document.getElementById("checkout").disabled = count === 0;
+      document.getElementById("cancel-order").disabled = count === 0;
+      document.getElementById("cart-items").innerHTML = entries.length ? entries.map(([id, quantity]) => {
+        const dish = dishes.find(item => item.id === id);
+        const restaurant = restaurants.find(item => item.name === dish.restaurantName);
+        const restaurantUrl = googleMapsRestaurantUrl(restaurant);
+        return `<div class="cart-item">
+          <div><div class="cart-item-name">${dish.name}</div><div class="cart-item-restaurant">${restaurant.name} · ${restaurant.type}<br>Imphal, Manipur<br><a href="${restaurantUrl}" target="_blank" rel="noopener noreferrer">View on Google Maps ↗</a></div><div class="cart-item-price">${money(dish.price * quantity)}</div></div>
+          <div class="quantity"><button type="button" data-change="${id}" data-delta="-1" aria-label="Remove one ${dish.name}">−</button><span>${quantity}</span><button type="button" data-change="${id}" data-delta="1" aria-label="Add one ${dish.name}">+</button></div>
+        </div>`;
+      }).join("") : `<div class="cart-empty"><span>🥡</span>Your order is looking a little empty.<br>Add something delicious!</div>`;
+    }
+
+    function renderCheckoutDeliverySummary() {
+      const details = [
+        ["checkout-house-summary", selectedDeliveryAddress.houseFlat],
+        ["checkout-floor-summary", selectedDeliveryAddress.floorNumber],
+        ["checkout-street-summary", selectedDeliveryAddress.buildingStreet],
+        ["checkout-area-summary", selectedDeliveryAddress.areaLocality],
+        ["checkout-landmark-summary", selectedDeliveryAddress.landmark]
+      ];
+      details.forEach(([id, value]) => {
+        document.getElementById(id).textContent = value || "Not provided";
+      });
+      document.getElementById("checkout-delivery-place").textContent = selectedDeliveryLocation;
+      document.getElementById("checkout-instructions-summary").textContent = selectedDeliveryAddress.instructions || "None";
+      const mapLink = document.getElementById("checkout-map-link");
+      if (selectedLocationCoordinates) {
+        const point = `${selectedLocationCoordinates.lat},${selectedLocationCoordinates.lng}`;
+        mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(point)}`;
+        mapLink.classList.add("visible");
+        document.getElementById("checkout-pin-summary").textContent = "Pinned";
+      } else {
+        mapLink.removeAttribute("href");
+        mapLink.classList.remove("visible");
+        document.getElementById("checkout-pin-summary").textContent = "Not selected";
+      }
+      const addressParts = [
+        selectedDeliveryAddress.houseFlat,
+        selectedDeliveryAddress.floorNumber,
+        selectedDeliveryAddress.buildingStreet,
+        selectedDeliveryAddress.areaLocality,
+        selectedDeliveryAddress.landmark
+      ].filter(Boolean);
+      document.getElementById("checkout-address").value = addressParts.join(", ") || selectedDeliveryLocation;
+    }
+
+    function updatePendingLocation(latlng, source) {
+      pendingLocationCoordinates = { lat: latlng.lat, lng: latlng.lng };
+      const landmarkInput = document.getElementById("location-landmark");
+      landmarkInput.value = "";
+      landmarkInput.disabled = false;
+      const mapsLink = document.getElementById("google-maps-search");
+      const query = encodeURIComponent(`landmarks near ${latlng.lat},${latlng.lng}`);
+      mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+      mapsLink.classList.add("visible");
+      document.getElementById("location-status").textContent = source;
+      if (deliveryMap && window.L) {
+        if (deliveryMarker) deliveryMarker.setLatLng(latlng);
+        else deliveryMarker = window.L.marker(latlng).addTo(deliveryMap);
+        deliveryMap.setView(latlng, Math.max(deliveryMap.getZoom(), 15));
+      }
+    }
+
+    function initializeDeliveryMap() {
+      if (deliveryMap || !window.L) return;
+      const imphal = [24.817, 93.9368];
+      deliveryMap = window.L.map("location-map").setView(imphal, 13);
+      const tiles = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(deliveryMap);
+      tiles.once("tileerror", () => {
+        document.getElementById("location-status").textContent = "Map tiles could not be loaded. You can still use GPS to select a location.";
+      });
+      deliveryMap.on("click", event => updatePendingLocation(event.latlng, "Map point selected. Find a nearby landmark in Google Maps, add it below, then confirm."));
+    }
+
+    function renderLocationPhotoPreviews() {
+      locationPhotoPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+      locationPhotoPreviewUrls = [];
+      const previewContainer = document.getElementById("location-photo-previews");
+      previewContainer.replaceChildren();
+      selectedLocationPhotoFiles.forEach(file => {
+        const previewUrl = URL.createObjectURL(file);
+        locationPhotoPreviewUrls.push(previewUrl);
+        const image = document.createElement("img");
+        image.src = previewUrl;
+        image.alt = `Preview of ${file.name}`;
+        previewContainer.appendChild(image);
+      });
+      document.getElementById("location-photo-status").textContent = selectedLocationPhotoFiles.length
+        ? `${selectedLocationPhotoFiles.length} photo${selectedLocationPhotoFiles.length === 1 ? "" : "s"} selected`
+        : "Optional · up to 5 photos, 10 MB each";
+    }
+
+    function openCart() {
+      document.getElementById("cart").classList.add("open");
+      document.getElementById("cart").setAttribute("aria-hidden", "false");
+      document.getElementById("cart-backdrop").classList.add("open");
+      document.getElementById("open-cart").setAttribute("aria-expanded", "true");
+      document.body.classList.add("cart-open");
+      document.getElementById("close-cart").focus();
+    }
+
+    function closeCart(restoreFocus = true) {
+      document.getElementById("cart").classList.remove("open");
+      document.getElementById("cart").setAttribute("aria-hidden", "true");
+      document.getElementById("cart-backdrop").classList.remove("open");
+      document.getElementById("open-cart").setAttribute("aria-expanded", "false");
+      document.body.classList.remove("cart-open");
+      if (restoreFocus) document.getElementById("open-cart").focus();
+    }
+
+    document.getElementById("categories").addEventListener("click", event => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      activeCategory = button.dataset.category;
+      renderCategories();
+      renderMenu();
+    });
+    document.getElementById("menu-grid").addEventListener("click", event => {
+      const detailsButton = event.target.closest("[data-restaurant-details]");
+      if (detailsButton) {
+        const dish = dishes.find(item => item.id === Number(detailsButton.dataset.restaurantDetails));
+        if (dish) openRestaurantDetails(dish, detailsButton);
+        return;
+      }
+      const addButton = event.target.closest("[data-add]");
+      if (!addButton) return;
+      const id = Number(addButton.dataset.add);
+      cart.set(id, (cart.get(id) || 0) + 1);
+      renderCart();
+      if (window.matchMedia("(max-width: 760px)").matches) openCart();
+    });
+    document.getElementById("close-restaurant-modal").addEventListener("click", closeRestaurantDetails);
+    document.getElementById("restaurant-menu-list").addEventListener("click", event => {
+      const button = event.target.closest("[data-add-restaurant-menu]");
+      if (!button) return;
+      const dish = dishes.find(item => item.id === Number(button.dataset.addRestaurantMenu));
+      if (!dish) {
+        console.error("Could not add an unavailable restaurant menu item to the order.");
+        return;
+      }
+      cart.set(dish.id, (cart.get(dish.id) || 0) + 1);
+      renderCart();
+      document.getElementById("restaurant-menu-status").textContent = `${dish.name} added to your order.`;
+    });
+    document.getElementById("restaurant-modal").addEventListener("click", event => {
+      if (event.target.id === "restaurant-modal") closeRestaurantDetails();
+    });
+    document.getElementById("restaurant-modal").addEventListener("keydown", event => {
+      if (event.key === "Escape") closeRestaurantDetails();
+    });
+    document.getElementById("rider-order-list").addEventListener("click", event => {
+      const button = event.target.closest("[data-rider-order]");
+      if (!button) return;
+      const order = riderOrders.find(item => item.id === button.dataset.riderOrder);
+      if (!order) return;
+      const nextStatus = {
+        Assigned: "Accepted",
+        Accepted: "Picked up",
+        "Picked up": "Delivered"
+      }[order.status];
+      if (!nextStatus) return;
+      order.status = nextStatus;
+      if (nextStatus === "Delivered") {
+        order.deliveredAt = new Date().toISOString();
+        order.tip = 0;
+      }
+      renderRiderDashboard();
+    });
+    document.getElementById("rider-online-toggle").addEventListener("click", event => {
+      const isOnline = event.currentTarget.getAttribute("aria-checked") === "true";
+      if (isOnline) {
+        stopRiderGpsTracking("You’re offline. GPS tracking is off; today’s distance is saved on this device.");
+      } else {
+        startRiderGpsTracking();
+      }
+    });
+    document.getElementById("rider-bottom-nav").addEventListener("click", event => {
+      const button = event.target.closest("[data-rider-view]");
+      if (button) setRiderView(button.dataset.riderView);
+    });
+    document.getElementById("rider-shift-list").addEventListener("click", event => {
+      const button = event.target.closest("[data-rider-shift]");
+      if (!button) return;
+      const shiftKey = button.dataset.riderShift;
+      const status = document.getElementById("rider-shift-status");
+      try {
+        loadBookedRiderShifts();
+        if (!getAvailableRiderShifts().some(shift => shift.key === shiftKey)) {
+          status.textContent = "That shift is no longer available. Choose another time.";
+          renderRiderShifts();
+          return;
+        }
+        const wasBooked = bookedRiderShiftKeys.includes(shiftKey);
+        bookedRiderShiftKeys = wasBooked
+          ? bookedRiderShiftKeys.filter(key => key !== shiftKey)
+          : [...bookedRiderShiftKeys, shiftKey];
+        saveBookedRiderShifts();
+        renderRiderShifts();
+        status.textContent = wasBooked
+          ? "Shift booking removed on this device."
+          : "Shift booked on this device.";
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+    document.getElementById("rider-daily-target").addEventListener("change", event => {
+      const targetInput = event.currentTarget;
+      const target = Number(targetInput.value);
+      const status = document.getElementById("rider-gps-status");
+      if (!Number.isInteger(target) || target < 1 || target > 100000) {
+        targetInput.value = riderDailyStats.target;
+        status.textContent = "Enter a daily target from ₹1 to ₹100,000.";
+        return;
+      }
+      try {
+        loadRiderDailyStats();
+        const previousTarget = riderDailyStats.target;
+        riderDailyStats.target = target;
+        try {
+          saveRiderDailyStats();
+        } catch (error) {
+          riderDailyStats.target = previousTarget;
+          throw error;
+        }
+        document.getElementById("rider-earnings-progress").max = target;
+        document.getElementById("rider-meter-caption").textContent =
+          `${document.getElementById("rider-earnings").textContent} of ${money(target)} target`;
+        status.textContent = "Daily earnings target saved on this device.";
+      } catch (error) {
+        targetInput.value = riderDailyStats.target;
+        status.textContent = error.message;
+      }
+    });
+    document.getElementById("cart-items").addEventListener("click", event => {
+      const button = event.target.closest("[data-change]");
+      if (!button) return;
+      const id = Number(button.dataset.change);
+      const quantity = (cart.get(id) || 0) + Number(button.dataset.delta);
+      if (quantity <= 0) cart.delete(id);
+      else cart.set(id, quantity);
+      renderCart();
+    });
+    document.getElementById("search").addEventListener("input", renderMenu);
+    document.getElementById("open-cart").addEventListener("click", openCart);
+    document.getElementById("close-cart").addEventListener("click", () => closeCart());
+    document.getElementById("cancel-order").addEventListener("click", () => {
+      cart.clear();
+      renderCart();
+    });
+    document.getElementById("cart-backdrop").addEventListener("click", () => closeCart());
+    function closeLocationChooser() {
+      document.getElementById("location-modal").classList.remove("open");
+      document.getElementById("location-map-card").classList.remove("expanded");
+      const editButton = document.getElementById("expand-location-map");
+      editButton.textContent = "Edit map";
+      editButton.setAttribute("aria-expanded", "false");
+      document.getElementById("choose-location").focus();
+    }
+
+    document.getElementById("choose-location").addEventListener("click", () => {
+      pendingLocationCoordinates = selectedLocationCoordinates ? { ...selectedLocationCoordinates } : null;
+      document.getElementById("location-house-flat").value = selectedDeliveryAddress.houseFlat;
+      document.getElementById("location-floor-number").value = selectedDeliveryAddress.floorNumber;
+      document.getElementById("location-building-street").value = selectedDeliveryAddress.buildingStreet;
+      document.getElementById("location-area-locality").value = selectedDeliveryAddress.areaLocality;
+      document.getElementById("location-instructions").value = selectedDeliveryAddress.instructions;
+      const landmarkInput = document.getElementById("location-landmark");
+      landmarkInput.value = selectedDeliveryAddress.landmark;
+      landmarkInput.disabled = false;
+      renderLocationPhotoPreviews();
+      const mapsLink = document.getElementById("google-maps-search");
+      if (pendingLocationCoordinates) {
+        const query = encodeURIComponent(`landmarks near ${pendingLocationCoordinates.lat},${pendingLocationCoordinates.lng}`);
+        mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+        mapsLink.classList.add("visible");
+      } else {
+        mapsLink.removeAttribute("href");
+        mapsLink.classList.remove("visible");
+      }
+      document.getElementById("location-status").textContent = "Map centered on Imphal. Select a point or use GPS.";
+      document.getElementById("location-modal").classList.add("open");
+      document.getElementById("location-map-card").classList.remove("expanded");
+      const editButton = document.getElementById("expand-location-map");
+      editButton.textContent = "Edit map";
+      editButton.setAttribute("aria-expanded", "false");
+      if (!window.L) {
+        document.getElementById("location-status").textContent = "Map unavailable. Check your internet connection. You can still enter your address or use GPS.";
+      } else {
+        initializeDeliveryMap();
+        window.setTimeout(() => {
+          deliveryMap.invalidateSize();
+          if (pendingLocationCoordinates) {
+            const point = [pendingLocationCoordinates.lat, pendingLocationCoordinates.lng];
+            if (deliveryMarker) deliveryMarker.setLatLng(point);
+            else deliveryMarker = window.L.marker(point).addTo(deliveryMap);
+            deliveryMap.setView(point, 15);
+          } else {
+            if (deliveryMarker) deliveryMap.removeLayer(deliveryMarker);
+            deliveryMarker = null;
+            deliveryMap.setView([24.817, 93.9368], 13);
+          }
+        }, 0);
+      }
+    });
+    document.getElementById("close-location-modal").addEventListener("click", closeLocationChooser);
+    document.getElementById("location-modal").addEventListener("click", event => {
+      if (event.target.id === "location-modal") closeLocationChooser();
+    });
+    document.getElementById("expand-location-map").addEventListener("click", event => {
+      const expanded = document.getElementById("location-map-card").classList.toggle("expanded");
+      event.currentTarget.textContent = expanded ? "Done" : "Edit map";
+      event.currentTarget.setAttribute("aria-expanded", String(expanded));
+      window.setTimeout(() => {
+        if (deliveryMap) deliveryMap.invalidateSize();
+      }, 220);
+    });
+    document.getElementById("upload-location-photos").addEventListener("click", () => {
+      document.getElementById("location-photo-input").click();
+    });
+    document.getElementById("location-photo-input").addEventListener("change", event => {
+      const files = [...event.currentTarget.files];
+      const invalidFile = files.find(file => (file.type && !file.type.startsWith("image/")) || file.size > 10 * 1024 * 1024);
+      if (files.length > 5 || invalidFile) {
+        document.getElementById("location-photo-status").textContent = files.length > 5
+          ? "Choose no more than 5 photos."
+          : `${invalidFile.name} is not an image or exceeds 10 MB.`;
+        event.currentTarget.value = "";
+        return;
+      }
+      selectedLocationPhotoFiles = files;
+      renderLocationPhotoPreviews();
+      event.currentTarget.value = "";
+    });
+    document.getElementById("use-current-location").addEventListener("click", () => {
+      const button = document.getElementById("use-current-location");
+      if (!navigator.geolocation) {
+        document.getElementById("location-status").textContent = "GPS location is unavailable in this browser. Select your location on the map instead.";
+        return;
+      }
+      button.disabled = true;
+      document.getElementById("location-status").textContent = "Finding your current location…";
+      navigator.geolocation.getCurrentPosition(position => {
+        button.disabled = false;
+        updatePendingLocation(
+          { lat: position.coords.latitude, lng: position.coords.longitude },
+          "GPS fix found. Find a nearby landmark in Google Maps, add it below, then confirm."
+        );
+      }, error => {
+        button.disabled = false;
+        const message = error.code === error.PERMISSION_DENIED
+          ? "Location permission was denied. Allow location access in your browser settings or select a point on the map."
+          : error.code === error.POSITION_UNAVAILABLE
+            ? "Your current location could not be determined. Try again or select a point on the map."
+            : "Finding your location timed out. Try again or select a point on the map.";
+        document.getElementById("location-status").textContent = message;
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+    document.getElementById("location-modal").addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        closeLocationChooser();
+      }
+    });
+    document.getElementById("location-form").addEventListener("submit", event => {
+      event.preventDefault();
+      if (!event.currentTarget.reportValidity()) return;
+      selectedDeliveryAddress = {
+        houseFlat: document.getElementById("location-house-flat").value.trim(),
+        floorNumber: document.getElementById("location-floor-number").value.trim(),
+        buildingStreet: document.getElementById("location-building-street").value.trim(),
+        areaLocality: document.getElementById("location-area-locality").value.trim(),
+        landmark: document.getElementById("location-landmark").value.trim(),
+        instructions: document.getElementById("location-instructions").value.trim()
+      };
+      selectedLocationCoordinates = pendingLocationCoordinates ? { ...pendingLocationCoordinates } : null;
+      selectedDeliveryLocation = [selectedDeliveryAddress.landmark, selectedDeliveryAddress.areaLocality].filter(Boolean).join(", ")
+        || selectedDeliveryAddress.buildingStreet
+        || "Imphal, Manipur";
+      document.getElementById("selected-location").textContent = selectedDeliveryLocation;
+      renderCheckoutDeliverySummary();
+      closeLocationChooser();
+    });
+    document.addEventListener("keydown", event => {
+      const cartPanel = document.getElementById("cart");
+      if (!cartPanel.classList.contains("open")) return;
+      if (event.key === "Escape") {
+        closeCart();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = [...cartPanel.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    document.getElementById("account-button").addEventListener("click", toggleAccountMenu);
+    document.getElementById("account-menu-profile").addEventListener("click", () => {
+      closeAccountMenu();
+      openAccountModal();
+    });
+    document.addEventListener("click", event => {
+      if (!document.getElementById("account-menu").contains(event.target)) closeAccountMenu();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !document.getElementById("account-menu-panel").hidden) {
+        closeAccountMenu();
+        document.getElementById("account-button").focus();
+      }
+    });
+    const markCustomerProfileUnsaved = () => {
+      if (!currentAccount?.isDemo || currentAccount.role !== "customer") return;
+      document.getElementById("customer-save-status").textContent = "Changes are not saved yet.";
+    };
+    document.getElementById("customer-profile-fields").addEventListener("input", markCustomerProfileUnsaved);
+    document.getElementById("customer-payment-fields").addEventListener("input", markCustomerProfileUnsaved);
+    document.getElementById("save-customer-profile").addEventListener("click", () => {
+      if (!currentAccount?.isDemo || currentAccount.role !== "customer") return;
+      const profile = currentAccount.profile || (currentAccount.profile = {});
+      profile.firstName = document.getElementById("customer-first-name").value.trim();
+      profile.lastName = document.getElementById("customer-last-name").value.trim();
+      profile.dateOfBirth = document.getElementById("customer-date-of-birth").value.trim();
+      profile.paymentDetails = {
+        bankAccountNumber: document.getElementById("customer-bank-account").value.trim(),
+        ifscCode: document.getElementById("customer-ifsc").value.trim(),
+        upiId: document.getElementById("customer-upi").value.trim()
+      };
+      profile.saved = true;
+      const profileName = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+      document.getElementById("account-greeting").textContent = `Hello, ${profileName || currentAccount.name}`;
+      document.getElementById("account-button-label").textContent = `Hi, ${profile.firstName || currentAccount.name.split(" ")[0]}`;
+      document.getElementById("customer-save-status").textContent = "Saved for this page session only. Cleared when you log out or reload.";
+    });
+    document.getElementById("upload-profile-picture").addEventListener("click", () => {
+      document.getElementById("profile-picture-input").click();
+    });
+    document.getElementById("profile-picture-input").addEventListener("change", event => {
+      const file = event.currentTarget.files[0];
+      if (!file) return;
+      const status = document.getElementById("profile-picture-status");
+      if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+        status.textContent = !file.type.startsWith("image/")
+          ? "Choose an image file."
+          : "Choose an image smaller than 5 MB.";
+        event.currentTarget.value = "";
+        return;
+      }
+      if (!currentAccount?.isDemo || currentAccount.role !== "customer") return;
+      if (currentAccount.profilePictureUrl) URL.revokeObjectURL(currentAccount.profilePictureUrl);
+      currentAccount.profilePictureUrl = URL.createObjectURL(file);
+      document.getElementById("account-avatar").src = currentAccount.profilePictureUrl;
+      document.getElementById("account-avatar").hidden = false;
+      const profilePicturePreview = document.getElementById("profile-picture-preview");
+      profilePicturePreview.src = currentAccount.profilePictureUrl;
+      profilePicturePreview.hidden = false;
+      document.getElementById("upload-profile-picture").setAttribute("aria-label", "Change profile picture");
+      document.getElementById("upload-profile-picture").title = "Change profile picture";
+      status.textContent = "Profile picture selected for this session.";
+      event.currentTarget.value = "";
+    });
+    document.getElementById("rider-verify-button").addEventListener("click", () => {
+      const details = {
+        "Aadhaar": /^\d{12}$/.test(document.getElementById("rider-aadhaar").value.trim()),
+        "PAN": /^[A-Z]{5}\d{4}[A-Z]$/i.test(document.getElementById("rider-pan").value.trim()),
+        "vehicle number": document.getElementById("rider-vehicle").value.trim().length > 0,
+        "bank account number": /^\d{9,18}$/.test(document.getElementById("rider-bank-account").value.trim()),
+        "IFSC code": /^[A-Z]{4}0[A-Z0-9]{6}$/i.test(document.getElementById("rider-ifsc").value.trim())
+      };
+      const invalidDetails = Object.entries(details).filter(([, isValid]) => !isValid).map(([label]) => label);
+      document.getElementById("rider-verification-message").textContent = invalidDetails.length
+        ? `Check these fields: ${invalidDetails.join(", ")}.`
+        : "All fields pass basic format checks. Official identity and bank verification isn’t connected in this demo.";
+    });
+    document.getElementById("close-account-modal").addEventListener("click", closeAccountModal);
+    document.getElementById("account-modal").addEventListener("click", event => {
+      if (event.target.id === "account-modal" && currentAccount) closeAccountModal();
+    });
+    document.querySelector(".auth-role-tabs").addEventListener("click", event => {
+      const button = event.target.closest("[data-account-role]");
+      if (!button) return;
+      if (activeRole !== button.dataset.accountRole) resetSignupOtpFlow();
+      activeRole = button.dataset.accountRole;
+      updateAuthRoleCopy();
+      showAuthMessage("");
+    });
+    document.querySelector(".demo-access").addEventListener("click", event => {
+      const button = event.target.closest("[data-demo-role]");
+      if (!button) return;
+      const role = button.dataset.demoRole;
+      if (role !== "customer" && role !== "rider") return;
+      const demoAccount = role === "rider"
+        ? { name: "Demo Rider", email: "demo.rider@achapot.test", phone: "+919999000002", role, isDemo: true }
+        : { name: "Demo Customer", email: "demo.customer@achapot.test", phone: "+919999000001", role, isDemo: true, profile: {} };
+      currentAccount = demoAccount;
+      activeRole = role;
+      renderAccount();
+      closeAccountModal();
+    });
+    document.getElementById("auth-panel").addEventListener("click", event => {
+      const button = event.target.closest("[data-auth-mode]");
+      if (!button) return;
+      const registering = button.dataset.authMode === "register";
+      document.getElementById("login-form").hidden = registering;
+      document.getElementById("register-form").hidden = !registering;
+      document.getElementById("register-prompt").hidden = registering;
+      document.getElementById("login-prompt").hidden = !registering;
+      resetSignupOtpFlow();
+      showAuthMessage("");
+      updateAuthRoleCopy();
+      document.querySelector(registering ? "#register-form input" : "#login-form input").focus();
+    });
+    document.getElementById("register-form").addEventListener("input", event => {
+      if (event.target.name === "email") updateSignupActions();
+      if (!signupOtpChallengeId || !["email", "phone"].includes(event.target.name)) return;
+      const form = event.currentTarget;
+      const email = form.elements.email.value.trim().toLowerCase();
+      const phone = form.elements.phone.value.trim();
+      if (email !== signupOtpEmail || phone !== signupOtpPhone) {
+        resetSignupOtpFlow();
+        showAuthMessage("Your email or phone changed. Request a new verification code.");
+      }
+    });
+    document.getElementById("send-signup-otp").addEventListener("click", async () => {
+      if (activeRole !== "customer") return;
+      const form = document.getElementById("register-form");
+      const emailInput = form.elements.email;
+      const email = emailInput.value.trim().toLowerCase();
+      const phone = form.elements.phone.value.trim();
+      if (!emailInput.reportValidity()) return;
+      if (!isE164Phone(phone)) {
+        showAuthMessage("Enter a phone number in E.164 format before requesting the email code.");
+        form.elements.phone.focus();
+        return;
+      }
+      try {
+        await requestSignupEmailOtp(email, phone);
+      } catch (error) {
+        console.error("Email verification code request failed.", error);
+        showAuthMessage(error.message || "We couldn't send the verification code.");
+      }
+    });
+    document.getElementById("register-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const data = new FormData(form);
+      const name = String(data.get("name")).trim();
+      const email = String(data.get("email")).trim().toLowerCase();
+      const phone = String(data.get("phone")).trim();
+      const password = String(data.get("password"));
+      if (!name) {
+        showAuthMessage("Please enter your name.");
+        return;
+      }
+      if (!isE164Phone(phone)) {
+        showAuthMessage("Enter a phone number in E.164 format, such as +919876543210.");
+        return;
+      }
+      const submitButton = document.getElementById("register-submit");
+      submitButton.disabled = true;
+      try {
+        if (activeRole === "customer") {
+          if (!signupOtpChallengeId) {
+            showAuthMessage("Send an email verification code before creating your account.");
+            document.getElementById("send-signup-otp").focus();
+            return;
+          }
+          if (!signupOtpVerified) {
+            const code = document.getElementById("signup-otp-code").value.trim();
+            await authApiRequest("/api/otp/verify", { challengeId: signupOtpChallengeId, code });
+            signupOtpVerified = true;
+          }
+        }
+        const result = await authApiRequest("/api/register", {
+          name,
+          email,
+          phone,
+          role: activeRole,
+          password,
+          ...(activeRole === "customer" ? { otpChallengeId: signupOtpChallengeId } : {})
+        });
+        setAccountSession(result.user);
+        closeAccountModal();
+      } catch (error) {
+        console.error("Account registration failed.", error);
+        showAuthMessage(error.message || "We couldn't create your account.");
+      } finally {
+        submitButton.disabled = false;
+        updateSignupActions();
+      }
+    });
+    document.getElementById("login-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const data = new FormData(form);
+      const identifier = String(data.get("identifier")).trim();
+      const password = String(data.get("password"));
+      try {
+        const result = await authApiRequest("/api/login", { role: activeRole, identifier, password });
+        setAccountSession(result.user);
+        closeAccountModal();
+      } catch (error) {
+        console.error("Account login failed.", error);
+        showAuthMessage(error.message || "We couldn't sign you in.");
+      }
+    });
+    document.getElementById("logout-button").addEventListener("click", () => {
+      const finishLogout = () => {
+        const loggedOutRole = currentAccount?.role || "customer";
+        closeAccountModal();
+        if (currentAccount?.profilePictureUrl) URL.revokeObjectURL(currentAccount.profilePictureUrl);
+        currentAccount = null;
+        activeRole = loggedOutRole;
+        renderAccount();
+        document.querySelector('[data-auth-mode="login"]').click();
+        document.getElementById("account-modal").classList.add("open");
+      };
+      if (currentAccount?.isDemo) {
+        finishLogout();
+        return;
+      }
+      authApiRequest("/api/logout", {})
+        .then(finishLogout)
+        .catch(error => {
+          console.error("Account logout failed.", error);
+          document.getElementById("account-session-note").textContent = error.message || "We couldn't sign you out. Please try again.";
+        });
+    });
+    document.getElementById("checkout").addEventListener("click", () => {
+      renderCheckoutDeliverySummary();
+      document.getElementById("checkout-house-flat").value = selectedDeliveryAddress.houseFlat;
+      document.getElementById("checkout-floor-number").value = selectedDeliveryAddress.floorNumber;
+      document.getElementById("checkout-building-street").value = selectedDeliveryAddress.buildingStreet;
+      document.getElementById("checkout-area-locality").value = selectedDeliveryAddress.areaLocality;
+      document.getElementById("checkout-landmark").value = selectedDeliveryAddress.landmark;
+      document.getElementById("checkout-location-instructions").value = selectedDeliveryAddress.instructions;
+      const photoTransfer = new DataTransfer();
+      selectedLocationPhotoFiles.forEach(file => photoTransfer.items.add(file));
+      document.getElementById("checkout-location-photos").files = photoTransfer.files;
+      document.getElementById("checkout-latitude").value = selectedLocationCoordinates?.lat ?? "";
+      document.getElementById("checkout-longitude").value = selectedLocationCoordinates?.lng ?? "";
+      closeCart(false);
+      document.getElementById("checkout-form-wrap").style.display = "block";
+      document.getElementById("payment-state").style.display = "none";
+      document.getElementById("checkout-status").hidden = true;
+      document.getElementById("checkout-modal").classList.add("open");
+    });
+    document.getElementById("edit-checkout-delivery").addEventListener("click", () => {
+      document.getElementById("choose-location").click();
+    });
+    document.getElementById("close-modal").addEventListener("click", () => document.getElementById("checkout-modal").classList.remove("open"));
+    document.getElementById("checkout-modal").addEventListener("click", event => {
+      if (event.target.id === "checkout-modal") event.currentTarget.classList.remove("open");
+    });
+    document.getElementById("checkout-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const submitButton = form.querySelector("button[type='submit']");
+      const status = document.getElementById("checkout-status");
+      const formData = new FormData(form);
+      submitButton.disabled = true;
+      status.hidden = false;
+      status.textContent = "Saving your order and preparing UPI payment…";
+      try {
+        const result = await authApiRequest("/api/orders", {
+          name: String(formData.get("name")).trim(),
+          phone: String(formData.get("phone")).trim(),
+          address: String(formData.get("address")).trim(),
+          items: [...cart.entries()].map(([id, quantity]) => ({ id, quantity })),
+          deliveryDetails: {
+            houseFlat: selectedDeliveryAddress.houseFlat,
+            floorNumber: selectedDeliveryAddress.floorNumber,
+            buildingStreet: selectedDeliveryAddress.buildingStreet,
+            areaLocality: selectedDeliveryAddress.areaLocality,
+            landmark: selectedDeliveryAddress.landmark,
+            instructions: selectedDeliveryAddress.instructions,
+            latitude: selectedLocationCoordinates?.lat ?? null,
+            longitude: selectedLocationCoordinates?.lng ?? null
+          }
+        });
+        const amount = money(result.amountPaise / 100);
+        document.getElementById("payment-status-copy").textContent =
+          `Order ${result.orderId.slice(0, 8)} is saved as pending. Pay ${amount} to ${result.merchantVpa} in your UPI app.`;
+        const paymentLink = document.getElementById("upi-payment-link");
+        paymentLink.href = result.upiUri;
+        paymentLink.textContent = `Open UPI app to pay ${amount}`;
+        document.getElementById("checkout-form-wrap").style.display = "none";
+        document.getElementById("payment-state").style.display = "block";
+        cart.clear();
+        renderCart();
+      } catch (error) {
+        console.error("Order or payment intent creation failed.", error);
+        status.textContent = error.message || "We couldn't save your order. Please try again.";
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+    document.getElementById("done-button").addEventListener("click", () => {
+      document.getElementById("checkout-modal").classList.remove("open");
+      document.getElementById("checkout-form-wrap").style.display = "block";
+      document.getElementById("payment-state").style.display = "none";
+      document.getElementById("checkout-status").hidden = true;
+      document.getElementById("checkout-form").reset();
+      closeCart(false);
+    });
+
+    async function restoreAccountSession() {
+      try {
+        const result = await authApiRequest("/api/me");
+        if (result.user) {
+          currentAccount = result.user;
+          activeRole = result.user.role;
+        }
+      } catch (error) {
+        console.error("Saved account session could not be restored.", error);
+        accountRestoreMessage = error.message || "The hosted sign-in service is unavailable.";
+      }
+      renderAccount();
+      if (!currentAccount) {
+        showAuthMessage(accountRestoreMessage);
+        document.getElementById("account-modal").classList.add("open");
+      }
+    }
+
+    renderCategories();
+    renderMenu();
+    renderCart();
+    restoreAccountSession();
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/service-worker.js", { updateViaCache: "none" })
+          .catch(error => console.error("ACHAPOT service worker registration failed.", error));
+      }, { once: true });
+    }
+  </script>
+</body>
+</html>

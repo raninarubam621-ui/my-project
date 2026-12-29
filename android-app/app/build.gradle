@@ -1,0 +1,32 @@
+plugins {
+    id "com.android.application"
+}
+
+def appUrl = providers.gradleProperty("appUrl").getOrElse("http://localhost:4170/")
+def appUri = java.net.URI.create(appUrl)
+def isLocalAppUrl = appUri.scheme == "http" && appUri.host == "localhost" && appUri.port == 4170
+if ((!isLocalAppUrl && appUri.scheme != "https") || appUri.userInfo || appUri.rawQuery || appUri.rawFragment || appUri.path != "/") {
+    throw new GradleException("appUrl must be the local ACHAPOT URL or an HTTPS origin.")
+}
+
+android {
+    namespace "com.achapot.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.achapot.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 2
+        versionName "1.1"
+        buildConfigField "String", "APP_URL", "\"${appUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>ACHAPOT icon</title>
+  <rect width="512" height="512" rx="112" fill="#FF5A1F"/>
+  <g fill="none" stroke="#FFF" stroke-width="20" stroke-linecap="round">
+    <path d="M250 150c-24-24 20-40 0-68"/>
+    <path d="M320 150c-24-24 20-40 0-68"/>
+    <path d="M58 280h44M42 324h60M68 368h34"/>
+  </g>
+  <g fill="#FFF">
+    <circle cx="285" cy="192" r="18"/>
+    <path d="M165 244c8-30 56-44 120-44s112 14 120 44z"/>
+    <rect x="145" y="252" width="280" height="30" rx="15"/>
+    <path d="M165 294h240v66a68 68 0 0 1-68 68H233a68 68 0 0 1-68-68z"/>
+    <rect x="128" y="304" width="50" height="34" rx="17"/>
+    <rect x="392" y="304" width="50" height="34" rx="17"/>
+  </g>
+  <path d="M241 344q44 40 88 0" fill="none" stroke="#FF5A1F" stroke-width="18" stroke-linecap="round"/>
+</svg>

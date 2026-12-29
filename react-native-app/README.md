@@ -1,0 +1,65 @@
+# ACHAPOT React Native Android app
+
+This is a native React Native Android client for the ACHAPOT PWA in the parent folder. It does not embed the PWA in a WebView. The original PWA and hosted Node/MongoDB Atlas service remain available.
+
+## Included flows
+
+- Customer menu, search, categories, restaurant details, cart, and checkout
+- Customer and rider login/registration with the existing API
+- Customer email OTP verification
+- Delivery address form, MapLibre/OpenStreetMap pin selection, GPS, and photo selection
+- UPI payment handoff
+- Rider orders, earnings, GPS distance tracking, and seven-day shift booking
+- Persistent cart, delivery details, session token, and rider preferences through AsyncStorage
+
+## Free Render hosting
+
+The parent folder contains `render.yaml`, which defines a free Render web service named `achapot-api` for the PWA and Node API. The API uses MongoDB Atlas as its hosted database; no database is created by Render.
+
+To deploy:
+
+1. Push the project to a Git repository available to Render.
+2. In Render, choose **New > Blueprint** and select that repository.
+3. Review the blueprint and deploy the web service.
+4. In the Render dashboard, add `MONGODB_URI` as a secret environment variable using your Atlas connection string. Set `MONGODB_DATABASE` to `achapot` if it is not already present.
+5. Allow Render's outbound addresses in MongoDB Atlas Network Access. If Atlas requires it, use `0.0.0.0/0` only with a strong database user password.
+6. Add SMTP environment variables if customer email verification should send real email. See `.env.example` for the available settings.
+7. Open the deployed HTTPS URL. The PWA and API use the same origin, so no separate Cloudflare configuration is required.
+
+The React Native default is `https://achapot-api.onrender.com`, matching the blueprint service name. If Render assigns a different URL, update `API_URL` in `src/config.ts` before building the APK.
+
+Render's free tier can sleep and cold-start; it is not a guaranteed always-on server. Use a paid plan if continuous availability is required.
+
+## Optional local development
+
+The deployed app uses Render and MongoDB Atlas, not your laptop. For local development only, run `setup-database.ps1` in the parent project to configure an Atlas connection string, then start the service with `start-local.ps1`. To connect an Android emulator to that local service, set `API_URL` in `src/config.ts` to `http://10.0.2.2:4170` and rebuild.
+
+## Install and run
+
+Use Node.js 22.24.0 or newer, a compatible JDK, and the Android SDK.
+
+```powershell
+npm install
+npm start
+```
+
+In another terminal, with an Android device or emulator connected:
+
+```powershell
+npm run android
+```
+
+## Build a debug APK
+
+```powershell
+cd android
+./gradlew assembleDebug
+```
+
+On Windows, use `gradlew.bat assembleDebug`. The APK is generated at `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+The app requests location permission for GPS features. Map tiles and remote dish images require internet access. UPI and Google Maps links open through Android intents.
+
+## API session compatibility
+
+The server supports the PWA's HttpOnly cookie session. Login and registration also return a `sessionToken`; the native app stores it and sends it as a Bearer token for `/api/me`, `/api/logout`, and order creation.

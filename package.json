@@ -1,0 +1,16 @@
+{
+  "name": "achapot-local-auth",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "mongodb": "^8.0.0",
+    "nodemailer": "^11.4.1"
+  }
+}
