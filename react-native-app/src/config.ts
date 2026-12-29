@@ -1,2 +1,2 @@
-// Matches the achapot-api service in render.yaml. Replace this with your deployed Render URL if different.
-export const API_URL = 'https://achapot-api.onrender.com';
+// Deployed Render web service created by the achapot Blueprint.
+export const API_URL = 'https://achapot-api-76l7.onrender.com';

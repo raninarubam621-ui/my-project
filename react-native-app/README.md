@@ -26,7 +26,7 @@ To deploy:
 6. Add SMTP environment variables if customer email verification should send real email. See `.env.example` for the available settings.
 7. Open the deployed HTTPS URL. The PWA and API use the same origin, so no separate Cloudflare configuration is required.
 
-The React Native default is `https://achapot-api.onrender.com`, matching the blueprint service name. If Render assigns a different URL, update `API_URL` in `src/config.ts` before building the APK.
+The React Native default is `https://achapot-api-76l7.onrender.com`, matching the deployed Blueprint service. If Render assigns a different URL, update `API_URL` in `src/config.ts` before building the APK.
 
 Render's free tier can sleep and cold-start; it is not a guaranteed always-on server. Use a paid plan if continuous availability is required.
 
