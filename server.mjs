@@ -762,6 +762,13 @@ async function handleRequest(request, response) {
       return;
     }
     if (request.method === "GET" && url.pathname === "/download/achapot.apk") {
+      if (process.env.RENDER_EXTERNAL_URL) {
+        response.writeHead(302, {
+          Location: "https://github.com/raninarubam621-ui/my-project/releases/download/v1.0.0/ACHAPOT.apk"
+        });
+        response.end();
+        return;
+      }
       const apkPaths = [
         join(appDirectory, "react-native-app", "android", "app", "build", "outputs", "apk", "debug", "app-debug.apk"),
         join(appDirectory, "android-app", "app", "build", "outputs", "apk", "debug", "app-debug.apk")

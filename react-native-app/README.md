@@ -28,6 +28,12 @@ To deploy:
 
 The React Native default is `https://achapot-api-76l7.onrender.com`, matching the deployed Blueprint service. If Render assigns a different URL, update `API_URL` in `src/config.ts` before building the APK.
 
+Hosted product links:
+
+- PWA and API: `https://achapot-api-76l7.onrender.com`
+- Native APK: `https://github.com/raninarubam621-ui/my-project/releases/download/v1.0.0/ACHAPOT.apk`
+- Render APK route: `https://achapot-api-76l7.onrender.com/download/achapot.apk`
+
 Render's free tier can sleep and cold-start; it is not a guaranteed always-on server. Use a paid plan if continuous availability is required.
 
 ## Optional local development
