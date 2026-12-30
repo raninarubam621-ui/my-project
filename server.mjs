@@ -156,6 +156,11 @@ await Promise.all([
   deviceTokens.createIndex({ role: 1, restaurant_name: 1 })
 ]);
 const fcm = createFcmService({ deviceTokens, accounts });
+if (fcm.enabled) {
+  console.log("FCM push notifications enabled: FIREBASE_SERVICE_ACCOUNT_JSON loaded.");
+} else {
+  console.warn("FCM push notifications disabled: set FIREBASE_SERVICE_ACCOUNT_JSON in the environment to enable them.");
+}
 await authSessions.deleteMany({ expires_at: { $lt: new Date() } });
 await otpChallenges.deleteMany({ created_at: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) } });
 
