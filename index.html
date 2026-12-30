@@ -785,6 +785,79 @@
       main { padding: 18px 16px 56px; }
       footer { padding: 18px 16px 32px; }
     }
+    .signup-otp-box {
+      margin: 4px 0 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--teal-soft);
+      border: 1px solid rgba(15, 118, 110, 0.14);
+    }
+    .signup-otp-box .signup-otp-send {
+      margin: 0;
+    }
+    .signup-otp-step {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(15, 118, 110, 0.12);
+    }
+    .signup-otp-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-top: 7px;
+    }
+    .signup-otp-row input {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      padding: 11px 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #FFFFFF;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 6px;
+      text-align: center;
+      color: var(--ink);
+    }
+    .signup-otp-verify {
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 9999px;
+      background: var(--teal);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: transform var(--ease-bento), background-color var(--ease-bento);
+    }
+    .signup-otp-verify:hover:not(:disabled) {
+      background: var(--teal-dark);
+      transform: translateY(-1px);
+    }
+    .signup-otp-verify:disabled { opacity: 0.5; cursor: not-allowed; }
+    .signup-otp-status {
+      margin: 8px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--teal);
+      font-weight: 600;
+    }
+    .signup-otp-status.error { color: #DC2626; }
+    .signup-otp-status:empty { display: none; }
+    .signup-otp-verified {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: #D1FAE5;
+      color: #065F46;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .signup-otp-verified[hidden] { display: none; }
     @media (max-width: 820px) {
       .bento-top-grid { grid-template-columns: 1fr; }
       .rider-dashboard { padding: 18px; }
@@ -1038,9 +1111,19 @@
         <form class="auth-form" id="register-form" hidden>
           <label class="form-field">Full name<input name="name" required autocomplete="name" placeholder="Alex Morgan"></label>
           <label class="form-field">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
-          <button class="signup-otp-send" id="send-signup-otp" type="button">Send email verification code</button>
-          <div class="signup-otp-step" id="signup-otp-step" hidden>
-            <label class="form-field">Email verification code<input id="signup-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter the 6-digit code"><span class="field-hint">Check your inbox for the code. It expires in 5 minutes.</span></label>
+          <div class="signup-otp-box">
+            <button class="signup-otp-send" id="send-signup-otp" type="button">Send 4-digit verification code</button>
+            <div class="signup-otp-step" id="signup-otp-step" hidden>
+              <label class="form-field" style="margin:0;">4-digit verification code
+                <span class="signup-otp-row">
+                  <input id="signup-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
+                  <button class="signup-otp-verify" id="verify-signup-otp" type="button">Verify code</button>
+                </span>
+                <span class="field-hint">Check your inbox for the 4-digit code. It expires in 5 minutes.</span>
+              </label>
+            </div>
+            <div class="signup-otp-verified" id="signup-otp-verified" hidden>✓ Email verified</div>
+            <p class="signup-otp-status" id="signup-otp-status" role="status" aria-live="polite"></p>
           </div>
           <label class="form-field">Phone number<input name="phone" type="tel" required autocomplete="tel" placeholder="+919876543210"><span class="field-hint">Use +country code and digits only (E.164 format).</span></label>
           <label class="form-field">Password<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
@@ -1429,17 +1512,30 @@
       document.getElementById("auth-message").textContent = message;
     }
 
+    function showOtpStatus(message, isError = false) {
+      const el = document.getElementById("signup-otp-status");
+      if (el) {
+        el.textContent = message || "";
+        el.classList.toggle("error", Boolean(isError));
+      }
+      if (message) showAuthMessage(message);
+    }
+
     function updateSignupActions() {
       const submitButton = document.getElementById("register-submit");
       const sendButton = document.getElementById("send-signup-otp");
+      const verifiedBadge = document.getElementById("signup-otp-verified");
+      const verifyButton = document.getElementById("verify-signup-otp");
       if (submitButton) submitButton.textContent = "Create account";
       if (sendButton) {
         const email = document.querySelector("#register-form [name='email']").value.trim();
-        sendButton.hidden = !email;
+        sendButton.hidden = !email || signupOtpVerified;
         sendButton.textContent = signupOtpChallengeId
-          ? "Resend email verification code"
-          : "Send email verification code";
+          ? "Resend 4-digit code"
+          : "Send 4-digit verification code";
       }
+      if (verifiedBadge) verifiedBadge.hidden = !signupOtpVerified;
+      if (verifyButton) verifyButton.disabled = signupOtpVerified;
     }
 
     function resetSignupOtpFlow() {
@@ -1453,7 +1549,9 @@
       if (code) {
         code.value = "";
         code.required = false;
+        code.disabled = false;
       }
+      showOtpStatus("");
       updateSignupActions();
     }
 
@@ -1488,7 +1586,7 @@
         code.value = "";
         updateSignupActions();
         code.focus();
-        showAuthMessage(`A verification code was sent to ${email}. Enter it below to continue.`);
+        showOtpStatus(`A 4-digit code was sent to ${email}. Enter it above and tap Verify code.`);
       } finally {
         sendButton.disabled = false;
       }
@@ -2009,7 +2107,7 @@
       const phone = form.elements.phone.value.trim();
       if (!emailInput.reportValidity()) return;
       if (!isE164Phone(phone)) {
-        showAuthMessage("Enter a phone number in E.164 format before requesting the email code.");
+        showOtpStatus("Enter your phone number with +country code first (e.g. +919876543210).", true);
         form.elements.phone.focus();
         return;
       }
@@ -2018,11 +2116,39 @@
         form.elements.restaurantName.focus();
         return;
       }
+      showOtpStatus("Sending 4-digit verification code...");
       try {
         await requestSignupEmailOtp(email, phone, activeRole);
       } catch (error) {
         console.error("Email verification code request failed.", error);
-        showAuthMessage(error.message || "We couldn't send the verification code.");
+        showOtpStatus(error.message || "We couldn't send the verification code.", true);
+      }
+    });
+    document.getElementById("verify-signup-otp").addEventListener("click", async () => {
+      if (!signupOtpChallengeId) {
+        showOtpStatus("Request a 4-digit verification code first.", true);
+        return;
+      }
+      const codeInput = document.getElementById("signup-otp-code");
+      const code = codeInput.value.trim();
+      if (!/^\d{4}$/.test(code)) {
+        showOtpStatus("Enter the 4-digit code sent to your email.", true);
+        codeInput.focus();
+        return;
+      }
+      const verifyButton = document.getElementById("verify-signup-otp");
+      verifyButton.disabled = true;
+      showOtpStatus("Verifying code...");
+      try {
+        await authApiRequest("/api/otp/verify", { challengeId: signupOtpChallengeId, code });
+        signupOtpVerified = true;
+        codeInput.disabled = true;
+        document.getElementById("signup-otp-step").hidden = true;
+        updateSignupActions();
+        showOtpStatus("Email verified! Tap Create account to continue.");
+      } catch (error) {
+        verifyButton.disabled = false;
+        showOtpStatus(error.message || "The 4-digit code is invalid or expired.", true);
       }
     });
     document.getElementById("register-form").addEventListener("submit", async event => {

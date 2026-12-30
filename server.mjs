@@ -211,9 +211,19 @@ function hashOtp(challengeId, code) {
   return createHmac("sha256", otpPepper).update(`${challengeId}:${code}`).digest();
 }
 
+function parseSenderAddress(fromHeader) {
+  const match = String(fromHeader || "").match(/^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+)>\s*$/);
+  if (match) return { name: match[1].trim() || "ACHAPOT", email: match[2].trim() };
+  return { name: "ACHAPOT", email: String(fromHeader || "").trim() };
+}
+
 function getSmtpConfiguration() {
+  const brevoApiKey = process.env.BREVO_API_KEY?.trim() || "";
+  const from = process.env.SMTP_FROM?.trim() || "";
+  if (brevoApiKey && from) {
+    return { mode: "brevo-api", apiKey: brevoApiKey, from };
+  }
   const host = process.env.SMTP_HOST?.trim();
-  const from = process.env.SMTP_FROM?.trim();
   const port = Number(process.env.SMTP_PORT || 587);
   const smtpUser = process.env.SMTP_USER?.trim() || "";
   const smtpPassword = process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "";
@@ -240,17 +250,62 @@ function getSmtpConfiguration() {
 }
 
 async function sendSignupOtpEmail(configuration, recipient, code) {
-  const transporter = nodemailer.createTransport(configuration);
+  const subject = "Your ACHAPOT verification code";
+  const text = `Your ACHAPOT verification code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`;
+  const html = `<p>Your ACHAPOT verification code is <strong style="font-size:20px;letter-spacing:4px;">${code}</strong>.</p><p>It expires in 5 minutes. If you did not request this code, you can ignore this email.</p>`;
+
+  if (configuration.mode === "brevo-api") {
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": configuration.apiKey,
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          sender: parseSenderAddress(configuration.from),
+          to: [{ email: recipient }],
+          subject,
+          textContent: text,
+          htmlContent: html
+        }),
+        signal: AbortSignal.timeout(12_000)
+      });
+      if (!response.ok) {
+        const bodyText = await response.text().catch(() => "");
+        console.error(`OTP Brevo API delivery failed: status=${response.status} detail=${bodyText.slice(0, 200)}`);
+        throw new HttpError(502, "Could not send the verification email via Brevo API. Check BREVO_API_KEY and SMTP_FROM.");
+      }
+      return;
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      console.error("OTP Brevo API request error:", error?.code || error?.name || "unknown", String(error?.message || "").slice(0, 200));
+      throw new HttpError(502, "Could not reach Brevo email service. Please try again.");
+    }
+  }
+
+  const transporter = nodemailer.createTransport({
+    ...configuration,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 12_000
+  });
   try {
     await transporter.sendMail({
       from: configuration.from,
       to: recipient,
-      subject: "Your ACHAPOT verification code",
-      text: `Your ACHAPOT verification code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`,
-      html: `<p>Your ACHAPOT verification code is <strong>${code}</strong>. It expires in 5 minutes. If you did not request this code, you can ignore this email.</p>`
+      subject,
+      text,
+      html
     });
-  } catch {
-    console.error("OTP email delivery failed.");
+  } catch (error) {
+    const safeMessage = String(error?.message || "")
+      .replace(configuration.auth?.pass || "__NO_PASS__", "[REDACTED]")
+      .slice(0, 240);
+    console.error(
+      `OTP email delivery failed: code=${error?.code || "none"} responseCode=${error?.responseCode || "none"} command=${error?.command || "none"} message=${safeMessage}`
+    );
     throw new HttpError(502, "Could not send the verification email. Check the SMTP settings and try again.");
   } finally {
     transporter.close();
@@ -807,7 +862,7 @@ async function handleOtpRequest(request, response) {
   const smtpConfiguration = email ? getSmtpConfiguration() : null;
 
   const challengeId = randomUUID();
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const code = String(randomInt(0, 10_000)).padStart(4, "0");
   const codeHash = hashOtp(challengeId, code);
   const recentChallenges = await otpChallenges.find({
     role,
@@ -870,8 +925,8 @@ async function handleOtpRequest(request, response) {
 async function handleOtpVerify(request, response) {
   const body = await readJson(request);
   const challengeId = readString(body.challengeId, "challenge ID", 36);
-  const code = readString(body.code, "six-digit code", 6);
-  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {
+  const code = readString(body.code, "four-digit code", 4);
+  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{4}$/.test(code)) {
     throw new HttpError(400, "The verification code is invalid or expired.");
   }
 
