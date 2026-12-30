@@ -84,8 +84,8 @@ android {
         applicationId "com.achapot.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "2.0.0"
     }
     signingConfigs {
         debug {
@@ -94,15 +94,25 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (System.getenv("ACHAPOT_KEYSTORE_PATH")) {
+            release {
+                storeFile file(System.getenv("ACHAPOT_KEYSTORE_PATH"))
+                storePassword System.getenv("ACHAPOT_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ACHAPOT_KEY_ALIAS") ?: "achapot"
+                keyPassword System.getenv("ACHAPOT_KEY_PASSWORD") ?: System.getenv("ACHAPOT_KEYSTORE_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (signingConfigs.findByName("release")) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

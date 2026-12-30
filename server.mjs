@@ -1311,7 +1311,7 @@ async function handleRequest(request, response) {
     if (request.method === "GET" && url.pathname === "/download/achapot.apk") {
       if (process.env.RENDER_EXTERNAL_URL) {
         response.writeHead(302, {
-          Location: "https://github.com/raninarubam621-ui/my-project/releases/download/v1.0.0/ACHAPOT.apk"
+          Location: "https://github.com/raninarubam621-ui/my-project/releases/download/v2.0.0/ACHAPOT.apk"
         });
         response.end();
         return;
