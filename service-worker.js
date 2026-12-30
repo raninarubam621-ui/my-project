@@ -1,4 +1,4 @@
-const CACHE_NAME = "achapot-shell-v3";
+const CACHE_NAME = "achapot-shell-v4";
 const APP_SHELL = ["/"];
 const CACHEABLE_ASSETS = new Set([
   "/manifest.webmanifest",

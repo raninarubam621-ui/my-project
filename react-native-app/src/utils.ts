@@ -7,6 +7,33 @@ export const money = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value);
 
+export const payoutMoney = (paise: number) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(paise / 100);
+
+export function calculateRiderPayoutPaise(distanceMeters?: number | null) {
+  if (
+    typeof distanceMeters !== 'number' ||
+    !Number.isFinite(distanceMeters) ||
+    distanceMeters <= 0
+  ) {
+    return 0;
+  }
+  return Math.round((distanceMeters / 6000) * 2700);
+}
+
+export function deliveryDistanceLabel(distanceMeters?: number | null) {
+  if (typeof distanceMeters !== 'number' || !Number.isFinite(distanceMeters)) {
+    return 'Distance not captured';
+  }
+  if (distanceMeters < 1000) return `${Math.round(distanceMeters)} m`;
+  return `${(distanceMeters / 1000).toFixed(2)} km`;
+}
+
 export const localDateKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),

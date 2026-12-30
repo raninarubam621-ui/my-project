@@ -7,6 +7,7 @@ export interface User {
   phone: string;
   role: Role;
   restaurant_name?: string | null;
+  upi_id?: string | null;
 }
 
 export interface Dish {
@@ -91,6 +92,9 @@ export interface Order {
   picked_up_at?: string;
   arrived_at?: string;
   delivered_at?: string;
+  delivery_distance_m?: number | null;
+  rider_payout_paise?: number | null;
+  estimated_rider_payout_paise?: number | null;
 }
 
 export interface OrderResult {

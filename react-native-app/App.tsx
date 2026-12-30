@@ -17,6 +17,10 @@ import {RestaurantScreen} from './src/screens/RestaurantScreen';
 import {RiderScreen} from './src/screens/RiderScreen';
 import {colors} from './src/theme';
 import {disconnectRealtimeSockets} from './src/realtime';
+import {
+  subscribePushNotifications,
+  unregisterPushToken,
+} from './src/notifications';
 import {loadJson, saveJson, storageKeys} from './src/storage';
 import type {
   Cart,
@@ -122,15 +126,22 @@ function AppContent() {
 
   const handleLogout = async () => {
     try {
+      await unregisterPushToken();
       if (user) await apiRequest('/api/logout', {});
     } catch {
       // Clear the local session even if the service is unavailable.
     } finally {
+      disconnectRealtimeSockets();
       await clearSessionToken();
       setUser(null);
       setAuthVisible(true);
     }
   };
+
+  useEffect(() => {
+    if (!user) return undefined;
+    return subscribePushNotifications();
+  }, [user]);
 
   useEffect(() => {
     setCheckoutVisible(false);
@@ -186,9 +197,17 @@ function AppContent() {
     <SafeAreaView style={styles.screen}>
       <StatusBar barStyle="dark-content" />
       {user.role === 'rider' ? (
-        <RiderScreen user={user} onOpenAuth={() => setAuthVisible(true)} />
+        <RiderScreen
+          user={user}
+          onOpenAuth={() => setAuthVisible(true)}
+          onUserUpdate={setUser}
+        />
       ) : user.role === 'restaurant' ? (
-        <RestaurantScreen user={user} onOpenAuth={() => setAuthVisible(true)} />
+        <RestaurantScreen
+          user={user}
+          onOpenAuth={() => setAuthVisible(true)}
+          onUserUpdate={setUser}
+        />
       ) : (
         <CustomerScreen
           user={user}

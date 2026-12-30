@@ -30,3 +30,18 @@ jest.mock('@react-native-community/geolocation', () => ({
 jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
 }));
+
+jest.mock('@react-native-firebase/messaging', () => ({
+  AuthorizationStatus: {
+    NOT_DETERMINED: -1,
+    DENIED: 0,
+    AUTHORIZED: 1,
+    PROVISIONAL: 2,
+  },
+  getMessaging: jest.fn(() => ({})),
+  getToken: jest.fn(() => Promise.resolve('mock-fcm-token')),
+  onMessage: jest.fn(() => jest.fn()),
+  onTokenRefresh: jest.fn(() => jest.fn()),
+  requestPermission: jest.fn(() => Promise.resolve(1)),
+  setBackgroundMessageHandler: jest.fn(),
+}));

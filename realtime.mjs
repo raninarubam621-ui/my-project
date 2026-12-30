@@ -1,8 +1,11 @@
 import { Server } from "socket.io";
+import { haversineDistanceMeters, validDeliveryDistance } from "./payout.mjs";
 
 const LOCATION_WRITE_INTERVAL_MS = 30_000;
 const LOCATION_BROADCAST_INTERVAL_MS = 1_000;
 const LOCATION_TIMESTAMP_TOLERANCE_MS = 5 * 60 * 1_000;
+const MAX_DELIVERY_SEGMENT_METERS = 5_000;
+const MAX_DELIVERY_SPEED_METERS_PER_SECOND = 200_000 / 3_600;
 
 function publicOrder(order) {
   return Object.fromEntries(
@@ -26,6 +29,13 @@ function availableRiderOrder(order) {
   };
 }
 
+function usableLocation(location) {
+  return location
+    && typeof location.latitude === "number" && Number.isFinite(location.latitude)
+    && typeof location.longitude === "number" && Number.isFinite(location.longitude)
+    && typeof location.timestamp === "number" && Number.isFinite(location.timestamp);
+}
+
 function orderRooms(order) {
   const rooms = new Set();
   if (order.account_id) rooms.add(`customer_${order.account_id}`);
@@ -38,7 +48,7 @@ function orderRooms(order) {
   return [...rooms];
 }
 
-export function createRealtime({ server, customerOrders, getSessionAccount, allowedOrigins, allowedHosts }) {
+export function createRealtime({ server, customerOrders, getSessionAccount, getSessionToken, allowedOrigins, allowedHosts }) {
   const io = new Server(server, {
     allowRequest(request, callback) {
       const host = (request.headers.host || "").toLowerCase();
@@ -50,10 +60,58 @@ export function createRealtime({ server, customerOrders, getSessionAccount, allo
     }
   });
   const locationWriteTimes = new Map();
+  const deliveryTracks = new Map();
+
+  const getDeliveryTrack = order => {
+    let track = deliveryTracks.get(order.id);
+    if (!track) {
+      track = {
+        lastLocation: usableLocation(order.rider_location) ? order.rider_location : null,
+        distanceMeters: validDeliveryDistance(order.delivery_distance_m)
+      };
+      deliveryTracks.set(order.id, track);
+    }
+    return track;
+  };
+
+  const resetDeliveryTrack = orderId => {
+    deliveryTracks.delete(orderId);
+    locationWriteTimes.delete(orderId);
+  };
+
+  const flushDeliveryTrack = async orderId => {
+    const track = deliveryTracks.get(orderId);
+    if (!track) return null;
+    const distanceMeters = validDeliveryDistance(track.distanceMeters);
+    const result = await customerOrders.updateOne(
+      {
+        id: orderId,
+        status: { $in: ["OUT_FOR_DELIVERY", "ARRIVED"] },
+        $or: [
+          { delivery_distance_m: { $lte: distanceMeters } },
+          { delivery_distance_m: { $exists: false } },
+          { delivery_distance_m: null }
+        ]
+      },
+      {
+        $set: {
+          delivery_distance_m: distanceMeters,
+          rider_location: track.lastLocation,
+          location_updated_at: new Date()
+        }
+      }
+    );
+    if (result.matchedCount !== 1) {
+      const latest = await customerOrders.findOne({ id: orderId });
+      return validDeliveryDistance(latest?.delivery_distance_m);
+    }
+    return distanceMeters;
+  };
 
   io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth?.token;
+      const token = socket.handshake.auth?.token
+        || getSessionToken({ headers: { cookie: socket.handshake.headers.cookie || "" } });
       if (!token) return next(new Error("Authentication required"));
       const account = await getSessionAccount({
         headers: { authorization: `Bearer ${token}` }
@@ -94,8 +152,27 @@ export function createRealtime({ server, customerOrders, getSessionAccount, allo
         ) return;
         const now = Date.now();
         if (Math.abs(now - timestamp) > LOCATION_TIMESTAMP_TOLERANCE_MS) return;
+        const deliveryStartedAt = new Date(order.delivery_started_at || order.picked_up_at || "").getTime();
+        if (Number.isFinite(deliveryStartedAt) && timestamp < deliveryStartedAt) return;
 
         const location = { latitude, longitude, accuracy, timestamp };
+        const track = getDeliveryTrack(order);
+        if (!track.lastLocation) {
+          // The first fix after pickup starts the payable delivery track.
+          track.lastLocation = location;
+        } else if (timestamp > track.lastLocation.timestamp) {
+          const elapsedSeconds = (timestamp - track.lastLocation.timestamp) / 1000;
+          const segmentMeters = haversineDistanceMeters(track.lastLocation, location);
+          const speed = segmentMeters / elapsedSeconds;
+          if (
+            segmentMeters <= MAX_DELIVERY_SEGMENT_METERS
+            && speed <= MAX_DELIVERY_SPEED_METERS_PER_SECOND
+          ) {
+            track.distanceMeters += segmentMeters;
+          }
+          track.lastLocation = location;
+        }
+
         const lastBroadcast = broadcastTimes.get(order.id) || 0;
         if (now - lastBroadcast >= LOCATION_BROADCAST_INTERVAL_MS) {
           broadcastTimes.set(order.id, now);
@@ -108,8 +185,14 @@ export function createRealtime({ server, customerOrders, getSessionAccount, allo
           locationWriteTimes.set(order.id, now);
           try {
             await customerOrders.updateOne(
-              { id: order.id },
-              { $set: { rider_location: location, location_updated_at: new Date() } }
+              { id: order.id, status: { $in: ["OUT_FOR_DELIVERY", "ARRIVED"] } },
+              {
+                $set: {
+                  rider_location: track.lastLocation,
+                  delivery_distance_m: validDeliveryDistance(track.distanceMeters),
+                  location_updated_at: new Date()
+                }
+              }
             );
           } catch (error) {
             locationWriteTimes.delete(order.id);
@@ -119,6 +202,13 @@ export function createRealtime({ server, customerOrders, getSessionAccount, allo
         if (locationWriteTimes.size > 100) {
           for (const [orderId, writtenAt] of locationWriteTimes) {
             if (now - writtenAt > 60 * 60 * 1_000) locationWriteTimes.delete(orderId);
+          }
+        }
+        if (deliveryTracks.size > 100) {
+          for (const [orderId, track] of deliveryTracks) {
+            if (!track.lastLocation || now - track.lastLocation.timestamp > 24 * 60 * 60 * 1_000) {
+              deliveryTracks.delete(orderId);
+            }
           }
         }
       } catch (error) {
@@ -131,8 +221,13 @@ export function createRealtime({ server, customerOrders, getSessionAccount, allo
 
   return {
     io,
+    resetDeliveryTrack,
+    flushDeliveryTrack,
     emitOrderUpdate(order, eventName = "order_updated") {
-      if (order.status === "DELIVERED") locationWriteTimes.delete(order.id);
+      if (order.status === "OUT_FOR_DELIVERY" && eventName === "order_updated") {
+        resetDeliveryTrack(order.id);
+      }
+      if (order.status === "DELIVERED") resetDeliveryTrack(order.id);
       const rooms = orderRooms(order);
       const value = publicOrder(order);
       if (rooms.length) {

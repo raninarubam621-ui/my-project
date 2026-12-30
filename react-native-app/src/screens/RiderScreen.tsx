@@ -14,11 +14,18 @@ import Geolocation from '@react-native-community/geolocation';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import type {Socket} from 'socket.io-client';
 import {apiRequest} from '../api';
-import {AppButton, Card, SectionTitle, commonStyles} from '../components';
+import {AppButton, Card, Field, SectionTitle, commonStyles} from '../components';
 import {connectRealtime} from '../realtime';
-import {colors, radii} from '../theme';
+import {colors, radii, shadows} from '../theme';
 import type {Coordinates, Order, OrderStatus, User} from '../types';
-import {coordinatesUrl, googleMapsSearchUrl, money} from '../utils';
+import {
+  calculateRiderPayoutPaise,
+  coordinatesUrl,
+  deliveryDistanceLabel,
+  googleMapsSearchUrl,
+  money,
+  payoutMoney,
+} from '../utils';
 
 const MAX_ACCURACY_METERS = 100;
 
@@ -43,16 +50,30 @@ function orderCoordinates(order: Order): Coordinates | null {
     : null;
 }
 
+function earnedPayoutPaise(order: Order) {
+  return order.rider_payout_paise ?? calculateRiderPayoutPaise(order.delivery_distance_m);
+}
+
+function estimatedPayoutPaise(order: Order) {
+  return order.estimated_rider_payout_paise ?? calculateRiderPayoutPaise(order.delivery_distance_m);
+}
+
 export function RiderScreen({
   user,
   onOpenAuth,
+  onUserUpdate,
 }: {
   user: User;
   onOpenAuth: () => void;
+  onUserUpdate: (user: User) => void;
 }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [upiId, setUpiId] = useState(user.upi_id || '');
+  const [upiMessage, setUpiMessage] = useState<string | null>(null);
+  const [upiError, setUpiError] = useState<string | null>(null);
+  const [savingUpi, setSavingUpi] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
@@ -69,6 +90,34 @@ export function RiderScreen({
   useEffect(() => {
     ordersRef.current = orders;
   }, [orders]);
+
+  useEffect(() => {
+    setUpiId(user.upi_id || '');
+  }, [user.upi_id]);
+
+  const saveUpi = useCallback(async () => {
+    const value = upiId.trim().toLowerCase();
+    if (!value.includes('@')) {
+      setUpiError('Enter a valid UPI ID, for example name@bank.');
+      return;
+    }
+    setSavingUpi(true);
+    setUpiError(null);
+    setUpiMessage(null);
+    try {
+      const result = await apiRequest<{user: User}>(
+        '/api/rider/upi',
+        {upiId: value},
+        'PATCH',
+      );
+      onUserUpdate(result.user);
+      setUpiMessage('UPI ID saved for manual payouts.');
+    } catch (cause) {
+      setUpiError(cause instanceof Error ? cause.message : 'Could not save your UPI ID.');
+    } finally {
+      setSavingUpi(false);
+    }
+  }, [onUserUpdate, upiId]);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -295,6 +344,15 @@ export function RiderScreen({
   const completedOrders = orders.filter(
     order => order.rider_id === user.id && order.status === 'DELIVERED',
   );
+  const completedPayoutPaise = completedOrders.reduce(
+    (total, order) => total + earnedPayoutPaise(order),
+    0,
+  );
+  const completedDistanceMeters = completedOrders.reduce(
+    (total, order) =>
+      total + (typeof order.delivery_distance_m === 'number' ? order.delivery_distance_m : 0),
+    0,
+  );
 
   const renderOrderCard = (order: Order) => {
     const assignedToMe = order.rider_id === user.id;
@@ -330,6 +388,22 @@ export function RiderScreen({
             </Pressable>
           ) : null}
         </View>
+        {assignedToMe ? (
+          <View style={styles.payoutRow}>
+            <Text style={styles.payoutText}>
+              {order.status === 'DELIVERED'
+                ? `Earned ${payoutMoney(earnedPayoutPaise(order))}`
+                : order.status === 'READY_FOR_PICKUP'
+                  ? 'Pickup travel earns ₹0'
+                  : `Estimated delivery payout ${payoutMoney(estimatedPayoutPaise(order))}`}
+            </Text>
+            {order.status !== 'READY_FOR_PICKUP' ? (
+              <Text style={styles.payoutDistance}>
+                {deliveryDistanceLabel(order.delivery_distance_m)}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
         {!assignedToMe && order.status === 'READY_FOR_PICKUP' ? (
           <AppButton
             title="Accept order"
@@ -401,7 +475,12 @@ export function RiderScreen({
       <ScrollView style={commonStyles.screen} contentContainerStyle={commonStyles.content}>
         <View style={styles.header}>
           <View style={styles.headerCopy}>
-            <Text style={styles.headerGreeting}>Rider dashboard</Text>
+            <View style={styles.rolePill}>
+              <View style={[styles.liveDot, realtimeConnected && styles.liveDotActive]} />
+              <Text style={styles.rolePillText}>
+                RIDER · {realtimeConnected ? 'LIVE' : 'RECONNECTING'}
+              </Text>
+            </View>
             <Text style={styles.headerName}>{user.name}</Text>
           </View>
           <Pressable accessibilityRole="button" onPress={onOpenAuth} style={styles.accountButton}>
@@ -409,14 +488,37 @@ export function RiderScreen({
           </Pressable>
         </View>
 
+        <View style={styles.bentoGrid}>
+          <Card style={styles.payoutCard}>
+            <Text style={styles.payoutEyebrow}>DELIVERY EARNINGS</Text>
+            <Text style={styles.payoutAmount}>{payoutMoney(completedPayoutPaise)}</Text>
+            <Text style={styles.payoutSummary}>
+              {completedOrders.length === 0
+                ? 'No delivered orders yet'
+                : `${completedOrders.length} delivered · ${deliveryDistanceLabel(completedDistanceMeters)}`}
+            </Text>
+            <Text style={styles.payoutRule}>
+              ₹27 per 6 km after pickup · 10 pm daily summary.
+            </Text>
+          </Card>
+
+          <View style={styles.bentoMiniRow}>
+            <Card style={styles.statTile}>
+              <Text style={styles.statLabel}>Active</Text>
+              <Text style={styles.statValue}>{activeOrders.length}</Text>
+            </Card>
+            <Card style={[styles.statTile, styles.statTileSage]}>
+              <Text style={styles.statLabel}>Available</Text>
+              <Text style={styles.statValue}>{availableOrders.length}</Text>
+            </Card>
+          </View>
+        </View>
+
         <Card style={styles.onlineCard}>
           <View style={styles.onlineRow}>
             <View style={styles.onlineInfo}>
               <Text style={styles.onlineTitle}>{isOnline ? 'Online' : 'Offline'}</Text>
               <Text style={styles.gpsStatus}>{gpsStatus}</Text>
-              <Text style={commonStyles.muted}>
-                Live updates: {realtimeConnected ? 'connected' : 'reconnecting'}
-              </Text>
               {permissionDenied ? (
                 <Text style={commonStyles.error}>Location permission is required to go online.</Text>
               ) : null}
@@ -424,8 +526,8 @@ export function RiderScreen({
             <Switch
               value={isOnline}
               onValueChange={toggleOnline}
-              trackColor={{false: colors.line, true: colors.orangeSoft}}
-              thumbColor={isOnline ? colors.orange : colors.muted}
+              trackColor={{false: '#E5E7EB', true: colors.sageSoft}}
+              thumbColor={isOnline ? colors.sage : colors.muted}
             />
           </View>
           {isOnline && currentFix ? (
@@ -433,6 +535,32 @@ export function RiderScreen({
               GPS: {currentFix.latitude.toFixed(5)}, {currentFix.longitude.toFixed(5)}
             </Text>
           ) : null}
+        </Card>
+
+        <Card style={styles.upiCard}>
+          <Text style={styles.upiTitle}>Manual payout UPI</Text>
+          <Text style={commonStyles.muted}>
+            Registered: {user.upi_id || 'Not registered'}
+          </Text>
+          <Field
+            label="UPI ID"
+            value={upiId}
+            onChangeText={value => {
+              setUpiId(value);
+              setUpiMessage(null);
+              setUpiError(null);
+            }}
+            placeholder="name@bank"
+            autoCapitalize="none"
+          />
+          <AppButton
+            title={user.upi_id ? 'Update UPI ID' : 'Register UPI ID'}
+            onPress={saveUpi}
+            loading={savingUpi}
+            disabled={savingUpi}
+          />
+          {upiError ? <Text style={commonStyles.error}>{upiError}</Text> : null}
+          {upiMessage ? <Text style={commonStyles.success}>{upiMessage}</Text> : null}
         </Card>
 
         <View style={styles.refreshRow}>
@@ -470,29 +598,138 @@ const styles = StyleSheet.create({
   headerCopy: {
     flex: 1,
   },
-  headerGreeting: {
-    color: colors.muted,
-    fontSize: 13,
-    fontWeight: '600',
+  rolePill: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.sageSoft,
+    borderRadius: radii.pill,
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  liveDot: {
+    backgroundColor: colors.muted,
+    borderRadius: radii.pill,
+    height: 7,
+    width: 7,
+  },
+  liveDotActive: {
+    backgroundColor: colors.sage,
+  },
+  rolePillText: {
+    color: colors.teal,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
   },
   headerName: {
     color: colors.ink,
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: '800',
-    marginTop: 2,
+    letterSpacing: -0.5,
   },
   accountButton: {
     backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: radii.medium,
+    borderColor: colors.border,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    ...shadows.subtle,
   },
   accountButtonText: {
-    color: colors.orangeDark,
+    color: colors.teal,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  bentoGrid: {
+    gap: 12,
+    marginBottom: 12,
+  },
+  bentoMiniRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  statTile: {
+    flex: 1,
+    padding: 15,
+  },
+  statTileSage: {
+    backgroundColor: colors.sageSoft,
+    borderColor: 'rgba(16, 185, 129, 0.16)',
+  },
+  statLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  statValue: {
+    color: colors.ink,
+    fontSize: 26,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  upiCard: {
+    marginBottom: 12,
+  },
+  upiTitle: {
+    color: colors.ink,
+    fontSize: 17,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  payoutCard: {
+    backgroundColor: colors.teal,
+    borderColor: colors.border,
+    padding: 20,
+  },
+  payoutEyebrow: {
+    color: '#A7F3D0',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  payoutAmount: {
+    color: '#FFFFFF',
+    fontSize: 34,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    marginTop: 6,
+  },
+  payoutSummary: {
+    color: 'rgba(255, 255, 255, 0.9)',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  payoutRule: {
+    color: 'rgba(255, 255, 255, 0.78)',
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 10,
+  },
+  payoutRow: {
+    alignItems: 'center',
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 10,
+  },
+  payoutText: {
+    color: colors.teal,
+    flex: 1,
     fontSize: 13,
     fontWeight: '700',
+    marginRight: 8,
+  },
+  payoutDistance: {
+    color: colors.muted,
+    fontSize: 12,
   },
   onlineCard: {
     marginBottom: 12,
@@ -541,13 +778,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   statusBadge: {
-    backgroundColor: colors.orangeSoft,
-    borderRadius: radii.small,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    backgroundColor: colors.sageSoft,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   statusBadgeText: {
-    color: colors.orangeDark,
+    color: colors.teal,
     fontSize: 11,
     fontWeight: '700',
     textTransform: 'capitalize',

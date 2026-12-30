@@ -15,7 +15,21 @@ services:
         value: achapot
       - key: OTP_PEPPER
         generateValue: true
-      # Optional for account email verification. Add these in the Render dashboard:
-      # SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, SMTP_SECURE
+      - key: UPI_MERCHANT_VPA
+        sync: false
+      - key: REPORT_EMAIL
+        sync: false
+      - key: REPORT_TIMEZONE
+        value: Asia/Kolkata
+      - key: REPORT_HOUR
+        value: "22"
+      - key: REPORT_MINUTE
+        value: "0"
+      # Optional for account email verification and daily reports. Add these in Render:
+      # SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD (or SMTP_PASS), SMTP_FROM, SMTP_SECURE
+      # Optional for push notifications via Firebase Cloud Messaging (FCM).
+      # Paste the NEW rotated service-account JSON (raw or base64) in Render Dashboard only:
+      # - key: FIREBASE_SERVICE_ACCOUNT_JSON
+      #   sync: false
       # Optional for a separately hosted PWA/frontend origin:
       # CORS_ORIGIN=https://your-frontend.example.com

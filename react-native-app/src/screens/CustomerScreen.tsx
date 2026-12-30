@@ -13,7 +13,7 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {AppButton, AppModal, Card, SectionTitle, commonStyles} from '../components';
 import {dishes, restaurants} from '../data';
-import {colors, radii} from '../theme';
+import {colors, radii, shadows} from '../theme';
 import type {Cart, Dish, Restaurant, User} from '../types';
 import {googleMapsRestaurantUrl, money} from '../utils';
 import {CustomerOrders} from './CustomerOrders';
@@ -126,14 +126,17 @@ export function CustomerScreen({
         contentContainerStyle={commonStyles.content}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.brand}>ACHAPOT</Text>
+          <View style={styles.brandRow}>
+            <View style={styles.brandDot} />
+            <Text style={styles.brand}>ACHAPOT</Text>
+          </View>
           <View style={styles.headerActions}>
             <Pressable
               accessibilityRole="button"
               onPress={onOpenAuth}
               style={styles.headerButton}>
               <Text style={styles.headerButtonText}>
-                {user ? user.name : 'Sign in'}
+                {user ? user.name.split(' ')[0] : 'Sign in'}
               </Text>
             </Pressable>
             <Pressable
@@ -145,31 +148,47 @@ export function CustomerScreen({
             <Pressable
               accessibilityRole="button"
               onPress={() => setCartVisible(true)}
-              style={styles.headerButton}>
-              <Text style={styles.headerButtonText}>
+              style={[styles.headerButton, styles.headerCartButton]}>
+              <Text style={styles.headerCartButtonText}>
                 Cart ({cartCount})
               </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Delivery location */}
-        <Pressable
-          accessibilityRole="button"
-          onPress={onOpenLocation}
-          style={styles.locationBar}>
-          <Text style={styles.locationLabel}>Deliver to</Text>
-          <Text style={styles.locationValue} numberOfLines={1}>
-            {deliveryLocation || 'Set delivery location'}
-          </Text>
-        </Pressable>
-
-        {/* Hero */}
+        {/* Bento Hero & Quick Tiles */}
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>Good food, delivered fast</Text>
+          <View style={styles.heroPill}>
+            <Text style={styles.heroPillText}>FRESH PICKS · IMPHAL</Text>
+          </View>
+          <Text style={styles.heroTitle}>Good food, delivered calm &amp; fast.</Text>
           <Text style={styles.heroSubtitle}>
-            Order from the best restaurants in Imphal.
+            Handpicked neighborhood kitchens delivered right to your door.
           </Text>
+        </View>
+
+        <View style={styles.bentoRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpenLocation}
+            style={[styles.bentoTile, styles.locationBar]}>
+            <Text style={styles.locationLabel}>Deliver to</Text>
+            <Text style={styles.locationValue} numberOfLines={2}>
+              {deliveryLocation || 'Set delivery location'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setCartVisible(true)}
+            style={[styles.bentoTile, styles.summaryTile]}>
+            <Text style={styles.summaryTileLabel}>Your bag</Text>
+            <Text style={styles.summaryTileValue}>
+              {cartCount > 0 ? money(total) : 'Empty'}
+            </Text>
+            <Text style={styles.summaryTileHint}>
+              {cartCount > 0 ? `${cartCount} item${cartCount === 1 ? '' : 's'}` : 'Tap menu +'}
+            </Text>
+          </Pressable>
         </View>
 
         {/* Search */}
@@ -402,76 +421,156 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 14,
   },
+  brandRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  brandDot: {
+    backgroundColor: colors.sage,
+    borderRadius: radii.pill,
+    height: 10,
+    width: 10,
+  },
   brand: {
     color: colors.ink,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
-    letterSpacing: 1,
+    letterSpacing: 0.6,
   },
   headerActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     justifyContent: 'flex-end',
-    maxWidth: '65%',
+    maxWidth: '68%',
   },
   headerButton: {
-    backgroundColor: colors.orangeSoft,
-    borderRadius: radii.small,
-    paddingHorizontal: 12,
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    paddingHorizontal: 13,
     paddingVertical: 8,
+    ...shadows.subtle,
   },
   headerButtonText: {
-    color: colors.orangeDark,
+    color: colors.ink,
     fontSize: 12,
     fontWeight: '700',
   },
-  locationBar: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: radii.medium,
+  headerCartButton: {
+    backgroundColor: colors.teal,
+    borderColor: colors.teal,
+  },
+  headerCartButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  hero: {
+    backgroundColor: colors.teal,
+    borderColor: colors.border,
+    borderRadius: radii.large,
     borderWidth: 1,
+    marginBottom: 12,
+    padding: 22,
+    ...shadows.card,
+  },
+  heroPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(16, 185, 129, 0.24)',
+    borderRadius: radii.pill,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  heroPillText: {
+    color: '#ECFDF5',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+  },
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    lineHeight: 29,
+  },
+  heroSubtitle: {
+    color: 'rgba(255, 255, 255, 0.82)',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  bentoRow: {
+    flexDirection: 'row',
+    gap: 12,
     marginBottom: 14,
-    padding: 12,
+  },
+  bentoTile: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderRadius: radii.large,
+    borderWidth: 1,
+    padding: 15,
+    ...shadows.card,
+  },
+  locationBar: {
+    flex: 1.35,
+    justifyContent: 'center',
   },
   locationLabel: {
-    color: colors.muted,
-    fontSize: 11,
-    fontWeight: '600',
+    color: colors.teal,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   locationValue: {
     color: colors.ink,
     fontSize: 14,
     fontWeight: '700',
-    marginTop: 3,
+    lineHeight: 19,
+    marginTop: 5,
   },
-  hero: {
-    backgroundColor: colors.orangeSoft,
-    borderRadius: radii.large,
-    marginBottom: 14,
-    padding: 20,
+  summaryTile: {
+    backgroundColor: colors.sageSoft,
+    borderColor: 'rgba(16, 185, 129, 0.16)',
+    flex: 1,
+    justifyContent: 'center',
   },
-  heroTitle: {
-    color: colors.ink,
-    fontSize: 22,
+  summaryTileLabel: {
+    color: colors.teal,
+    fontSize: 10,
     fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
-  heroSubtitle: {
+  summaryTileValue: {
+    color: colors.ink,
+    fontSize: 18,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  summaryTileHint: {
     color: colors.muted,
-    fontSize: 13,
-    marginTop: 6,
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 2,
   },
   searchInput: {
     backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: radii.medium,
+    borderColor: colors.border,
+    borderRadius: radii.pill,
     borderWidth: 1,
     color: colors.ink,
     fontSize: 14,
     marginBottom: 12,
-    minHeight: 46,
-    paddingHorizontal: 12,
+    minHeight: 48,
+    paddingHorizontal: 18,
+    ...shadows.subtle,
   },
   chipsScroll: {
     marginBottom: 6,
@@ -480,36 +579,37 @@ const styles = StyleSheet.create({
   },
   chip: {
     backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: radii.small,
+    borderColor: colors.border,
+    borderRadius: radii.pill,
     borderWidth: 1,
     marginRight: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    ...shadows.subtle,
   },
   chipActive: {
-    backgroundColor: colors.orange,
-    borderColor: colors.orange,
+    backgroundColor: colors.teal,
+    borderColor: colors.teal,
   },
   chipText: {
     color: colors.ink,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   chipTextActive: {
     color: '#ffffff',
   },
   dishCard: {
-    marginBottom: 12,
+    marginBottom: 14,
     padding: 0,
     overflow: 'hidden',
   },
   dishImage: {
-    height: 160,
+    height: 168,
     width: '100%',
   },
   dishInfo: {
-    padding: 14,
+    padding: 16,
   },
   dishName: {
     color: colors.ink,
@@ -526,28 +626,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 10,
+    marginTop: 12,
   },
   dishPrice: {
-    color: colors.orangeDark,
-    fontSize: 16,
+    color: colors.teal,
+    fontSize: 17,
     fontWeight: '800',
   },
   quantityControls: {
     alignItems: 'center',
+    backgroundColor: colors.canvas,
+    borderRadius: radii.pill,
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
+    padding: 4,
   },
   quantityButton: {
     alignItems: 'center',
-    backgroundColor: colors.orangeSoft,
-    borderRadius: radii.small,
+    backgroundColor: colors.sageSoft,
+    borderRadius: radii.pill,
     justifyContent: 'center',
-    minHeight: 32,
-    minWidth: 32,
+    minHeight: 30,
+    minWidth: 30,
   },
   quantityButtonText: {
-    color: colors.orangeDark,
+    color: colors.teal,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -562,10 +665,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   restaurantLink: {
-    marginTop: 8,
+    alignSelf: 'flex-start',
+    marginTop: 10,
   },
   restaurantLinkText: {
-    color: colors.orangeDark,
+    color: colors.teal,
     fontSize: 12,
     fontWeight: '700',
   },

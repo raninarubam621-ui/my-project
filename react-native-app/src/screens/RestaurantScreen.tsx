@@ -2,9 +2,9 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, Vibration, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {apiRequest} from '../api';
-import {AppButton, AppModal, Card, SectionTitle, commonStyles} from '../components';
+import {AppButton, AppModal, Card, Field, SectionTitle, commonStyles} from '../components';
 import {connectRealtime} from '../realtime';
-import {colors, radii} from '../theme';
+import {colors, radii, shadows} from '../theme';
 import type {Order, OrderStatus, User} from '../types';
 import {money} from '../utils';
 
@@ -15,15 +15,19 @@ function statusLabel(status: OrderStatus) {
 export function RestaurantScreen({
   user,
   onOpenAuth,
+  onUserUpdate,
 }: {
   user: User;
   onOpenAuth: () => void;
+  onUserUpdate: (user: User) => void;
 }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [newOrderId, setNewOrderId] = useState<string | null>(null);
   const newOrderIdRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [restaurantName, setRestaurantName] = useState('');
+  const [binding, setBinding] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const newOrder = orders.find(order => order.id === newOrderId) || null;
@@ -32,6 +36,27 @@ export function RestaurantScreen({
     newOrderIdRef.current = null;
     setNewOrderId(null);
   }, []);
+
+  const bindRestaurant = useCallback(async () => {
+    const name = restaurantName.trim();
+    if (!name) {
+      setError('Enter the restaurant name for this account.');
+      return;
+    }
+    setBinding(true);
+    setError(null);
+    try {
+      const result = await apiRequest<{user: User}>('/api/restaurant/bind', {
+        restaurantName: name,
+      });
+      onUserUpdate(result.user);
+      setRestaurantName('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not bind this restaurant.');
+    } finally {
+      setBinding(false);
+    }
+  }, [onUserUpdate, restaurantName]);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -62,10 +87,18 @@ export function RestaurantScreen({
   useEffect(() => {
     setOrders([]);
     closeNewOrder();
+    if (!user.restaurant_name) {
+      setLoading(false);
+      return;
+    }
     loadOrders();
   }, [closeNewOrder, loadOrders, user.restaurant_name]);
 
   useEffect(() => {
+    if (!user.restaurant_name) {
+      setRealtimeConnected(false);
+      return;
+    }
     const socket = connectRealtime({
       onOrderUpdated: updateOrder,
       onNewOrder: order => {
@@ -152,16 +185,32 @@ export function RestaurantScreen({
       <ScrollView style={commonStyles.screen} contentContainerStyle={commonStyles.content}>
         <View style={styles.header}>
           <View style={styles.headerCopy}>
-            <Text style={styles.headerGreeting}>Restaurant dashboard</Text>
+            <View style={styles.rolePill}>
+              <View style={[styles.liveDot, realtimeConnected && styles.liveDotActive]} />
+              <Text style={styles.rolePillText}>
+                KITCHEN · {realtimeConnected ? 'LIVE' : 'RECONNECTING'}
+              </Text>
+            </View>
             <Text style={styles.headerName}>{user.restaurant_name || user.name}</Text>
           </View>
           <Pressable accessibilityRole="button" onPress={onOpenAuth} style={styles.accountButton}>
             <Text style={styles.accountButtonText}>Account</Text>
           </Pressable>
         </View>
-        <Text style={commonStyles.muted}>
-          Live updates: {realtimeConnected ? 'connected' : 'reconnecting'}
-        </Text>
+        {user.restaurant_name ? (
+          <>
+        <View style={styles.bentoKpiRow}>
+          <Card style={styles.kpiHeroTile}>
+            <Text style={styles.kpiHeroLabel}>ACTIVE ORDERS</Text>
+            <Text style={styles.kpiHeroValue}>{activeOrders.length}</Text>
+            <Text style={styles.kpiHeroHint}>Ready to prepare &amp; dispatch</Text>
+          </Card>
+          <Card style={styles.kpiSideTile}>
+            <Text style={styles.kpiSideLabel}>COMPLETED</Text>
+            <Text style={styles.kpiSideValue}>{completedOrders.length}</Text>
+            <Text style={styles.kpiSideHint}>Delivered orders</Text>
+          </Card>
+        </View>
         <View style={styles.refreshButton}>
           <AppButton title="Refresh orders" variant="secondary" onPress={loadOrders} loading={loading} />
         </View>
@@ -182,6 +231,29 @@ export function RestaurantScreen({
           </Card>
         ) : (
           completedOrders.map(renderOrderCard)
+        )}
+          </>
+        ) : (
+          <Card style={styles.bindingCard}>
+            <Text style={styles.bindingTitle}>Complete restaurant setup</Text>
+            <Text style={commonStyles.muted}>
+              Bind this account to your restaurant after signup. No restaurant was selected during registration.
+            </Text>
+            <Field
+              label="Restaurant name"
+              value={restaurantName}
+              onChangeText={setRestaurantName}
+              placeholder="Mellow or Laziz Pizza"
+              autoCapitalize="words"
+            />
+            <AppButton
+              title="Bind restaurant"
+              onPress={bindRestaurant}
+              loading={binding}
+              disabled={binding}
+            />
+            {error ? <Text style={commonStyles.error}>{error}</Text> : null}
+          </Card>
         )}
       </ScrollView>
 
@@ -220,33 +292,115 @@ const styles = StyleSheet.create({
   headerCopy: {
     flex: 1,
   },
-  headerGreeting: {
-    color: colors.muted,
-    fontSize: 13,
-    fontWeight: '600',
+  rolePill: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.sageSoft,
+    borderRadius: radii.pill,
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  liveDot: {
+    backgroundColor: colors.muted,
+    borderRadius: radii.pill,
+    height: 7,
+    width: 7,
+  },
+  liveDotActive: {
+    backgroundColor: colors.sage,
+  },
+  rolePillText: {
+    color: colors.teal,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
   },
   headerName: {
     color: colors.ink,
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: '800',
-    marginTop: 2,
+    letterSpacing: -0.5,
   },
   accountButton: {
     backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: radii.medium,
+    borderColor: colors.border,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    ...shadows.subtle,
   },
   accountButtonText: {
-    color: colors.orangeDark,
-    fontSize: 13,
+    color: colors.teal,
+    fontSize: 12,
     fontWeight: '700',
+  },
+  bentoKpiRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  kpiHeroTile: {
+    backgroundColor: colors.teal,
+    borderColor: colors.border,
+    flex: 1.25,
+    padding: 18,
+  },
+  kpiHeroLabel: {
+    color: '#A7F3D0',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  kpiHeroValue: {
+    color: '#FFFFFF',
+    fontSize: 34,
+    fontWeight: '800',
+    marginTop: 6,
+  },
+  kpiHeroHint: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 11,
+    marginTop: 4,
+  },
+  kpiSideTile: {
+    backgroundColor: colors.sageSoft,
+    borderColor: 'rgba(16, 185, 129, 0.16)',
+    flex: 1,
+    padding: 18,
+  },
+  kpiSideLabel: {
+    color: colors.teal,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  kpiSideValue: {
+    color: colors.ink,
+    fontSize: 34,
+    fontWeight: '800',
+    marginTop: 6,
+  },
+  kpiSideHint: {
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 4,
   },
   refreshButton: {
     alignItems: 'flex-start',
-    marginVertical: 12,
+    marginVertical: 14,
+  },
+  bindingCard: {
+    marginTop: 16,
+  },
+  bindingTitle: {
+    color: colors.ink,
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: 8,
   },
   orderCard: {
     marginBottom: 12,
@@ -263,13 +417,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   statusBadge: {
-    backgroundColor: colors.orangeSoft,
-    borderRadius: radii.small,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    backgroundColor: colors.sageSoft,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   statusBadgeText: {
-    color: colors.orangeDark,
+    color: colors.teal,
     fontSize: 11,
     fontWeight: '700',
     textTransform: 'capitalize',

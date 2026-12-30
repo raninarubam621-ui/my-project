@@ -1,9 +1,9 @@
 import React, {useEffect, useState} from 'react';
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {apiRequest} from '../api';
 import {AppButton, AppModal, Field, commonStyles} from '../components';
-import {colors, radii} from '../theme';
+import {colors, radii, shadows} from '../theme';
 import type {AuthResponse, Role, User} from '../types';
 import {isE164Phone} from '../utils';
 
@@ -30,7 +30,6 @@ type OtpVerifyResponse = {
 };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const restaurantOptions = ['Mellow', 'Laziz Pizza'];
 
 function isValidEmail(value: string) {
   return emailPattern.test(value.trim());
@@ -61,7 +60,6 @@ export function AuthScreen({
   const [mode, setMode] = useState<AuthMode>('login');
   const [loginRole, setLoginRole] = useState<Role>('customer');
   const [registerRole, setRegisterRole] = useState<Role>('customer');
-  const [registerRestaurantName, setRegisterRestaurantName] = useState('Mellow');
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [registerName, setRegisterName] = useState('');
@@ -188,8 +186,8 @@ export function AuthScreen({
   const verifyOtpChallenge = async (challengeId: string, code: string) => {
     if (!challengeId) throw new Error('Request an email verification code first.');
     const normalizedCode = code.trim();
-    if (!/^\d{6}$/.test(normalizedCode)) {
-      throw new Error('Enter the 6-digit email verification code.');
+    if (!/^\d{4}$/.test(normalizedCode)) {
+      throw new Error('Enter the 4-digit email verification code.');
     }
     const response = await apiRequest<OtpVerifyResponse>('/api/otp/verify', {
       challengeId,
@@ -216,10 +214,6 @@ export function AuthScreen({
       setError('Enter your name.');
       return;
     }
-    if (registerRole === 'restaurant' && !restaurantOptions.includes(registerRestaurantName)) {
-      setError('Choose a restaurant from the ACHAPOT menu.');
-      return;
-    }
     if (!isValidEmail(email)) {
       setError('Enter a valid email address.');
       return;
@@ -242,7 +236,6 @@ export function AuthScreen({
         email,
         phone,
         role: registerRole,
-        restaurantName: registerRole === 'restaurant' ? registerRestaurantName : undefined,
         password: registerPassword,
         otpChallengeId,
       });
@@ -259,53 +252,95 @@ export function AuthScreen({
     });
   };
 
+  const roleOptions: Array<{value: Role; label: string; hint: string}> = [
+    {value: 'customer', label: 'Customer', hint: 'Order'},
+    {value: 'rider', label: 'Rider', hint: 'Deliver'},
+  ];
+
+  const renderRoleSelector = (selected: Role, onSelect: (role: Role) => void) => (
+    <View style={styles.roleBentoRow}>
+      {roleOptions.map(option => {
+        const active = selected === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityState={{selected: active}}
+            onPress={() => onSelect(option.value)}
+            style={({pressed}) => [
+              styles.roleTile,
+              active && styles.roleTileActive,
+              pressed && styles.tilePressed,
+            ]}>
+            <Text style={[styles.roleTileLabel, active && styles.roleTileLabelActive]}>
+              {option.label}
+            </Text>
+            <Text style={[styles.roleTileHint, active && styles.roleTileHintActive]}>
+              {option.hint}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
   const renderLoggedOut = () => (
-    <>
-      <Text style={commonStyles.title}>Welcome to ACHAPOT</Text>
-      <Text style={commonStyles.subtitle}>
-        Sign in or create an account to continue.
-      </Text>
-      <View style={styles.buttonRow}>
-        <AppButton
-          title="Login"
-          variant={mode === 'login' ? 'primary' : 'secondary'}
+    <View style={styles.bentoStack}>
+      <View style={styles.heroCard}>
+        <View style={styles.brandBadge}>
+          <View style={styles.brandDot} />
+          <Text style={styles.brandBadgeText}>ACHAPOT</Text>
+        </View>
+        <Text style={styles.heroTitle}>Fresh food, calm delivery.</Text>
+        <Text style={styles.heroSubtitle}>
+          Sign in or create an account to order or deliver.
+        </Text>
+      </View>
+
+      <View style={styles.segmentedTrack}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{selected: mode === 'login'}}
           onPress={() => changeMode('login')}
-          style={styles.flexButton}
-        />
-        <AppButton
-          title="Register"
-          variant={mode === 'register' ? 'primary' : 'secondary'}
+          style={({pressed}) => [
+            styles.segmentedItem,
+            mode === 'login' && styles.segmentedItemActive,
+            pressed && styles.tilePressed,
+          ]}>
+          <Text
+            style={[
+              styles.segmentedText,
+              mode === 'login' && styles.segmentedTextActive,
+            ]}>
+            Login
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{selected: mode === 'register'}}
           onPress={() => changeMode('register')}
-          style={styles.flexButton}
-        />
+          style={({pressed}) => [
+            styles.segmentedItem,
+            mode === 'register' && styles.segmentedItemActive,
+            pressed && styles.tilePressed,
+          ]}>
+          <Text
+            style={[
+              styles.segmentedText,
+              mode === 'register' && styles.segmentedTextActive,
+            ]}>
+            Register
+          </Text>
+        </Pressable>
       </View>
 
       {mode === 'login' ? (
-        <View style={styles.section}>
+        <View style={styles.formCard}>
           <Text style={commonStyles.sectionTitle}>Account login</Text>
           <Text style={commonStyles.sectionSubtitle}>
-            Choose your account type and use your email or phone number.
+            Choose your account type and sign in with email or phone.
           </Text>
-          <View style={styles.buttonRow}>
-            <AppButton
-              title="Customer"
-              variant={loginRole === 'customer' ? 'primary' : 'secondary'}
-              onPress={() => changeLoginRole('customer')}
-              style={styles.flexButton}
-            />
-            <AppButton
-              title="Rider"
-              variant={loginRole === 'rider' ? 'primary' : 'secondary'}
-              onPress={() => changeLoginRole('rider')}
-              style={styles.flexButton}
-            />
-          </View>
-          <AppButton
-            title="Restaurant"
-            variant={loginRole === 'restaurant' ? 'primary' : 'secondary'}
-            onPress={() => changeLoginRole('restaurant')}
-            style={styles.roleButton}
-          />
+          {renderRoleSelector(loginRole, changeLoginRole)}
           <Field
             label="Email or phone number"
             value={loginIdentifier}
@@ -329,47 +364,12 @@ export function AuthScreen({
           />
         </View>
       ) : (
-        <View style={styles.section}>
+        <View style={styles.formCard}>
           <Text style={commonStyles.sectionTitle}>Create an account</Text>
           <Text style={commonStyles.sectionSubtitle}>
             Verify your email and enter your account details.
           </Text>
-          <View style={styles.buttonRow}>
-            <AppButton
-              title="Customer"
-              variant={registerRole === 'customer' ? 'primary' : 'secondary'}
-              onPress={() => changeRegisterRole('customer')}
-              style={styles.flexButton}
-            />
-            <AppButton
-              title="Rider"
-              variant={registerRole === 'rider' ? 'primary' : 'secondary'}
-              onPress={() => changeRegisterRole('rider')}
-              style={styles.flexButton}
-            />
-          </View>
-          <AppButton
-            title="Restaurant"
-            variant={registerRole === 'restaurant' ? 'primary' : 'secondary'}
-            onPress={() => changeRegisterRole('restaurant')}
-            style={styles.roleButton}
-          />
-          {registerRole === 'restaurant' ? (
-            <View style={styles.restaurantPicker}>
-              <Text style={styles.restaurantLabel}>Restaurant</Text>
-              <View style={styles.buttonRow}>
-                {restaurantOptions.map(name => (
-                  <AppButton
-                    key={name}
-                    title={name}
-                    variant={registerRestaurantName === name ? 'primary' : 'secondary'}
-                    onPress={() => setRegisterRestaurantName(name)}
-                    style={styles.flexButton}
-                  />
-                ))}
-              </View>
-            </View>
-          ) : null}
+          {renderRoleSelector(registerRole, changeRegisterRole)}
           <Field
             label="Full name"
             value={registerName}
@@ -408,22 +408,22 @@ export function AuthScreen({
           <View style={styles.otpSection}>
             <Text style={commonStyles.sectionTitle}>Email verification</Text>
             <Text style={commonStyles.sectionSubtitle}>
-              A 6-digit code will be sent to your email address.
+              A 4-digit code will be sent to your email address.
             </Text>
             <Field
-              label="Verification code"
+              label="4-digit verification code"
               value={otp}
               onChangeText={value => {
-                setOtp(value);
+                setOtp(value.replace(/\D/g, '').slice(0, 4));
                 setOtpVerified(false);
                 setError(null);
                 setNotice(null);
               }}
-              placeholder="Enter the 6-digit code"
+              placeholder="Enter 4-digit code"
               keyboardType="number-pad"
             />
             <AppButton
-              title={otpSent ? 'Resend verification code' : 'Send verification code'}
+              title={otpSent ? 'Resend 4-digit code' : 'Send 4-digit verification code'}
               variant="secondary"
               onPress={handleOtpRequest}
               loading={busy === 'otpRequest'}
@@ -431,15 +431,15 @@ export function AuthScreen({
               style={styles.actionButton}
             />
             <AppButton
-              title="Verify email"
-              variant="secondary"
+              title="Verify code"
+              variant="primary"
               onPress={handleOtpVerify}
               loading={busy === 'otpVerify'}
-              disabled={isBusy}
+              disabled={isBusy || !otpSent}
               style={styles.actionButton}
             />
             {otpVerified ? (
-              <Text style={commonStyles.success}>Your email address is verified.</Text>
+              <Text style={commonStyles.success}>✓ Email verified — you can create your account.</Text>
             ) : null}
           </View>
 
@@ -452,7 +452,7 @@ export function AuthScreen({
           />
         </View>
       )}
-    </>
+    </View>
   );
 
   const renderAccount = () => {
@@ -516,51 +516,154 @@ const styles = StyleSheet.create({
   scroll: {
     flexShrink: 1,
   },
-  buttonRow: {
+  bentoStack: {
+    gap: 14,
+  },
+  heroCard: {
+    backgroundColor: colors.teal,
+    borderColor: colors.border,
+    borderRadius: radii.large,
+    borderWidth: 1,
+    padding: 22,
+    ...shadows.card,
+  },
+  brandBadge: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderRadius: radii.pill,
     flexDirection: 'row',
-    marginTop: 16,
+    gap: 8,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  flexButton: {
-    flex: 1,
-    marginHorizontal: 4,
+  brandDot: {
+    backgroundColor: colors.sage,
+    borderRadius: radii.pill,
+    height: 8,
+    width: 8,
   },
-  roleButton: {
+  brandBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+    lineHeight: 33,
+  },
+  heroSubtitle: {
+    color: 'rgba(255, 255, 255, 0.84)',
+    fontSize: 13,
+    lineHeight: 20,
     marginTop: 8,
   },
-  restaurantPicker: {
-    marginTop: 12,
+  segmentedTrack: {
+    backgroundColor: '#E5E7EB',
+    borderRadius: radii.pill,
+    flexDirection: 'row',
+    padding: 4,
   },
-  restaurantLabel: {
-    color: colors.ink,
-    fontSize: 12,
+  segmentedItem: {
+    alignItems: 'center',
+    borderRadius: radii.pill,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 12,
+  },
+  segmentedItemActive: {
+    backgroundColor: colors.card,
+    ...shadows.subtle,
+  },
+  segmentedText: {
+    color: colors.muted,
+    fontSize: 13,
     fontWeight: '700',
   },
-  section: {
-    marginTop: 24,
+  segmentedTextActive: {
+    color: colors.teal,
+  },
+  formCard: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderRadius: radii.large,
+    borderWidth: 1,
+    padding: 18,
+    ...shadows.card,
+  },
+  roleBentoRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+    marginTop: 14,
+  },
+  roleTile: {
+    alignItems: 'center',
+    backgroundColor: colors.canvas,
+    borderColor: colors.border,
+    borderRadius: radii.medium,
+    borderWidth: 1,
+    flex: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+  },
+  roleTileActive: {
+    backgroundColor: colors.sageSoft,
+    borderColor: colors.sage,
+  },
+  roleTileLabel: {
+    color: colors.ink,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  roleTileLabelActive: {
+    color: colors.teal,
+  },
+  roleTileHint: {
+    color: colors.muted,
+    fontSize: 10,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  roleTileHintActive: {
+    color: colors.teal,
+  },
+  tilePressed: {
+    opacity: 0.82,
+    transform: [{scale: 0.98}],
   },
   actionButton: {
     marginTop: 10,
   },
   otpSection: {
-    borderTopColor: colors.line,
-    borderTopWidth: 1,
-    marginTop: 18,
-    paddingTop: 16,
-  },
-  detailsCard: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
+    backgroundColor: colors.tealSoft,
+    borderColor: 'rgba(15, 118, 110, 0.12)',
     borderRadius: radii.medium,
     borderWidth: 1,
     marginTop: 16,
-    paddingHorizontal: 12,
+    padding: 14,
+  },
+  detailsCard: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderRadius: radii.large,
+    borderWidth: 1,
+    marginTop: 16,
+    paddingHorizontal: 16,
+    ...shadows.card,
   },
   detailRow: {
-    borderBottomColor: colors.line,
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
   detailLabel: {
     color: colors.muted,
@@ -575,7 +678,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   logoutButton: {
-    marginTop: 28,
+    marginTop: 24,
   },
 });
 

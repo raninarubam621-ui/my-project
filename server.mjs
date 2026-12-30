@@ -7,6 +7,9 @@ import { promisify } from "node:util";
 import { MongoClient } from "mongodb";
 import nodemailer from "nodemailer";
 import { createRealtime } from "./realtime.mjs";
+import { calculateRiderPayoutPaise, validDeliveryDistance } from "./payout.mjs";
+import { buildDailyReport, createDailyReportScheduler, getReportCatchUpRanges } from "./reports.mjs";
+import { createFcmService } from "./fcm.mjs";
 
 const appDirectory = dirname(fileURLToPath(import.meta.url));
 const passwordHash = promisify(pbkdf2);
@@ -60,7 +63,14 @@ const decodedOtpPepper = Buffer.from(otpPepperSetting, "base64url");
 const otpPepper = decodedOtpPepper.length >= 32
   ? decodedOtpPepper
   : createHash("sha256").update(otpPepperSetting).digest();
-const merchantUpiVpa = (process.env.UPI_MERCHANT_VPA || "raninarubam621@oksbi").trim();
+const merchantUpiVpa = process.env.UPI_MERCHANT_VPA?.trim() || "";
+const dailyReportConfig = {
+  recipient: process.env.REPORT_EMAIL?.trim() || "",
+  timeZone: process.env.REPORT_TIMEZONE || "Asia/Kolkata",
+  hour: Number(process.env.REPORT_HOUR || 22),
+  minute: Number(process.env.REPORT_MINUTE || 0)
+};
+const dailyReportEnabled = process.env.DAILY_REPORT_ENABLED !== "false";
 const orderableDishes = new Map([
   [1, { name: "Chicken Biryani", restaurantName: "Mellow", pricePaise: 24900 }],
   [2, { name: "Butter Chicken", restaurantName: "Mellow", pricePaise: 29900 }],
@@ -90,8 +100,28 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
 if (!otpPepperSetting || (otpPepperSetting.length < 32 && !process.env.RENDER_EXTERNAL_URL) || otpPepper.length < 32) {
   throw new Error("OTP_PEPPER is missing or too short. Use at least 32 characters locally or let Render generate it.");
 }
+if (!merchantUpiVpa) {
+  throw new Error("UPI_MERCHANT_VPA is required for customer order payments.");
+}
 if (!/^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/.test(merchantUpiVpa)) {
   throw new Error("UPI_MERCHANT_VPA must be a valid merchant UPI address.");
+}
+if (!Number.isInteger(dailyReportConfig.hour) || dailyReportConfig.hour < 0 || dailyReportConfig.hour > 23
+  || !Number.isInteger(dailyReportConfig.minute) || dailyReportConfig.minute < 0 || dailyReportConfig.minute > 59) {
+  throw new Error("REPORT_HOUR and REPORT_MINUTE must define a valid daily report time.");
+}
+try {
+  new Intl.DateTimeFormat("en-US", { timeZone: dailyReportConfig.timeZone }).format();
+} catch {
+  throw new Error("REPORT_TIMEZONE must be a valid IANA timezone.");
+}
+if (dailyReportEnabled) {
+  if (!dailyReportConfig.recipient) {
+    throw new Error("REPORT_EMAIL is required for the daily manual payout report.");
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dailyReportConfig.recipient)) {
+    throw new Error("REPORT_EMAIL must be a valid email address.");
+  }
 }
 
 const mongoClient = new MongoClient(mongoUri, {
@@ -105,6 +135,8 @@ const authEvents = database.collection("auth_events");
 const authSessions = database.collection("auth_sessions");
 const otpChallenges = database.collection("otp_challenges");
 const customerOrders = database.collection("customer_orders");
+const dailyReports = database.collection("daily_reports");
+const deviceTokens = database.collection("device_tokens");
 
 await Promise.all([
   accounts.createIndex({ id: 1 }, { unique: true }),
@@ -121,8 +153,14 @@ await Promise.all([
   customerOrders.createIndex({ account_id: 1, created_at: -1 }),
   customerOrders.createIndex({ rider_id: 1, status: 1 }),
   customerOrders.createIndex({ restaurant_name: 1, created_at: -1 }),
-  customerOrders.createIndex({ status: 1, created_at: -1 })
+  customerOrders.createIndex({ status: 1, created_at: -1 }),
+  customerOrders.createIndex({ updated_at: 1, status: 1 }),
+  dailyReports.createIndex({ report_key: 1 }, { unique: true }),
+  deviceTokens.createIndex({ token: 1 }, { unique: true }),
+  deviceTokens.createIndex({ account_id: 1 }),
+  deviceTokens.createIndex({ role: 1, restaurant_name: 1 })
 ]);
+const fcm = createFcmService({ deviceTokens, accounts });
 await authSessions.deleteMany({ expires_at: { $lt: new Date() } });
 await otpChallenges.deleteMany({ created_at: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) } });
 
@@ -216,7 +254,7 @@ function getSmtpConfiguration() {
   const from = process.env.SMTP_FROM?.trim();
   const port = Number(process.env.SMTP_PORT || 587);
   const smtpUser = process.env.SMTP_USER?.trim() || "";
-  const smtpPassword = process.env.SMTP_PASSWORD || "";
+  const smtpPassword = process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "";
   const secureSetting = process.env.SMTP_SECURE;
   if (!host || !from || !Number.isInteger(port) || port < 1 || port > 65535 || Boolean(smtpUser) !== Boolean(smtpPassword)) {
     throw new HttpError(503, "Email delivery is not configured. Add SMTP settings and restart the service.");
@@ -294,13 +332,34 @@ function userFromDocument(document) {
     email: document.email,
     phone: document.phone,
     role: document.role,
-    restaurant_name: document.restaurant_name || null
+    restaurant_name: document.restaurant_name || null,
+    upi_id: document.role === "rider" ? document.upi_id || null : null
   };
 }
 
 function orderJson(order) {
   const {_id, payment, ...value} = order;
   return value;
+}
+
+function riderPayoutJson(order) {
+  const hasDistance = typeof order.delivery_distance_m === "number"
+    && Number.isFinite(order.delivery_distance_m)
+    && order.delivery_distance_m >= 0;
+  const distance = hasDistance ? order.delivery_distance_m : null;
+  const delivered = order.status === "DELIVERED";
+  const storedPayout = typeof order.rider_payout_paise === "number"
+    && Number.isFinite(order.rider_payout_paise)
+    && order.rider_payout_paise >= 0;
+  return {
+    delivery_distance_m: distance,
+    rider_payout_paise: delivered
+      ? (storedPayout ? order.rider_payout_paise : calculateRiderPayoutPaise(distance || 0))
+      : null,
+    estimated_rider_payout_paise: !delivered && order.status !== "READY_FOR_PICKUP" && distance !== null
+      ? calculateRiderPayoutPaise(distance)
+      : null
+  };
 }
 
 function riderOrderJson(order, riderId) {
@@ -320,6 +379,7 @@ function riderOrderJson(order, riderId) {
   if (order.rider_id === riderId) {
     return {
       ...value,
+      ...riderPayoutJson(order),
       customer_name: order.customer_name,
       customer_phone: order.customer_phone,
       delivery_address: order.delivery_address,
@@ -362,6 +422,9 @@ async function handleRegister(request, response) {
   const phone = readString(body.phone, "phone number", 16);
   const password = typeof body.password === "string" ? body.password : "";
   const restaurantName = role === "restaurant"
+    && body.restaurantName !== undefined
+    && body.restaurantName !== null
+    && body.restaurantName !== ""
     ? readString(body.restaurantName, "restaurant name", 100)
     : null;
   if (restaurantName && !knownRestaurantNames.includes(restaurantName)) {
@@ -582,6 +645,86 @@ async function handleRestaurantOrders(request, response) {
   sendJson(response, 200, { orders: orders.map(orderJson) });
 }
 
+async function handleRiderUpi(request, response) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to register a UPI ID.");
+  if (account.role !== "rider") throw new HttpError(403, "Rider access required.");
+  const body = await readJson(request);
+  const upiId = readString(body.upiId, "UPI ID", 100).toLowerCase();
+  if (!/^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/.test(upiId)) {
+    throw new HttpError(400, "Enter a valid UPI ID, for example name@bank.");
+  }
+  const result = await accounts.updateOne(
+    { id: account.id, role: "rider" },
+    { $set: { upi_id: upiId, upi_updated_at: new Date() } }
+  );
+  if (result.matchedCount !== 1) throw new HttpError(404, "Rider account not found.");
+  const updated = await accounts.findOne({ id: account.id });
+  sendJson(response, 200, { user: userFromDocument(updated) });
+}
+
+async function handleBindRestaurant(request, response) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to bind a restaurant.");
+  if (account.role !== "restaurant") throw new HttpError(403, "Restaurant access required.");
+  if (account.restaurant_name) throw new HttpError(409, "This account already has a restaurant.");
+  const body = await readJson(request);
+  const restaurantName = readString(body.restaurantName, "restaurant name", 100);
+  if (!knownRestaurantNames.includes(restaurantName)) {
+    throw new HttpError(400, "Choose a restaurant from the ACHAPOT menu.");
+  }
+  const result = await accounts.updateOne(
+    { id: account.id, role: "restaurant", restaurant_name: null },
+    { $set: { restaurant_name: restaurantName } }
+  );
+  if (result.matchedCount !== 1) {
+    throw new HttpError(409, "This account already has a restaurant.");
+  }
+  const updated = await accounts.findOne({ id: account.id });
+  await deviceTokens.updateMany(
+    { account_id: account.id },
+    { $set: { restaurant_name: restaurantName, updated_at: new Date() } }
+  );
+  sendJson(response, 200, { user: userFromDocument(updated) });
+}
+
+async function handleRegisterDeviceToken(request, response) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to register notifications.");
+  const body = await readJson(request);
+  const token = readString(body.token, "device token", 4096);
+  const platform = body.platform === undefined ? "android" : readString(body.platform, "platform", 16).toLowerCase();
+  if (!["android", "ios", "web"].includes(platform)) {
+    throw new HttpError(400, "Unsupported device platform.");
+  }
+  const now = new Date();
+  await deviceTokens.updateOne(
+    { token },
+    {
+      $set: {
+        token,
+        account_id: account.id,
+        role: account.role,
+        restaurant_name: account.restaurant_name || null,
+        platform,
+        updated_at: now
+      },
+      $setOnInsert: { created_at: now }
+    },
+    { upsert: true }
+  );
+  sendJson(response, 200, { ok: true, pushEnabled: fcm.enabled });
+}
+
+async function handleUnregisterDeviceToken(request, response) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to manage notifications.");
+  const body = await readJson(request);
+  const token = readString(body.token, "device token", 4096);
+  await deviceTokens.deleteOne({ token, account_id: account.id });
+  sendJson(response, 200, { ok: true });
+}
+
 async function handleAcceptOrder(request, response, orderId) {
   const account = await getSessionAccount(request);
   if (!account) throw new HttpError(401, "Sign in to accept orders.");
@@ -606,6 +749,7 @@ async function handleAcceptOrder(request, response, orderId) {
   }
   const updated = await customerOrders.findOne({ id: orderId });
   realtime?.emitOrderUpdate(updated, "order_accepted");
+  void fcm.notifyOrderEvent(updated, "order_accepted");
   sendJson(response, 200, { order: riderOrderJson(updated, account.id) });
 }
 
@@ -641,15 +785,42 @@ async function handleOrderStatus(request, response, orderId) {
   }
   const now = new Date();
   const fields = { status: nextStatus, updated_at: now };
-  if (nextStatus === "OUT_FOR_DELIVERY") fields.picked_up_at = now;
+  if (nextStatus === "OUT_FOR_DELIVERY") {
+    fields.picked_up_at = now;
+    fields.delivery_started_at = now;
+    fields.delivery_distance_m = 0;
+    fields.rider_payout_paise = 0;
+    fields.rider_location = null;
+    fields.location_updated_at = null;
+    realtime?.resetDeliveryTrack(orderId);
+  }
   if (nextStatus === "ARRIVED") fields.arrived_at = now;
-  if (nextStatus === "DELIVERED") fields.delivered_at = now;
+  if (nextStatus === "DELIVERED") {
+    fields.delivered_at = now;
+    if (account.role === "rider") {
+      const trackedDistance = await realtime?.flushDeliveryTrack(orderId);
+      const distance = trackedDistance ?? validDeliveryDistance(order.delivery_distance_m);
+      fields.delivery_distance_m = distance;
+      fields.rider_payout_paise = calculateRiderPayoutPaise(distance);
+    }
+  }
+  const statusFilter = { id: orderId, status: order.status };
+  if (nextStatus === "DELIVERED" && account.role === "rider") {
+    const distance = fields.delivery_distance_m;
+    statusFilter.$or = distance === 0
+      ? [
+          { delivery_distance_m: 0 },
+          { delivery_distance_m: { $exists: false } },
+          { delivery_distance_m: null }
+        ]
+      : [{ delivery_distance_m: distance }];
+  }
   const result = await customerOrders.updateOne(
-    { id: orderId, status: order.status },
+    statusFilter,
     { $set: fields }
   );
   if (result.matchedCount !== 1) {
-    throw new HttpError(409, "The order status changed. Refresh and try again.");
+    throw new HttpError(409, "The order changed. Refresh and try again.");
   }
   const updated = await customerOrders.findOne({ id: orderId });
   const eventName = nextStatus === "READY_FOR_PICKUP"
@@ -660,6 +831,7 @@ async function handleOrderStatus(request, response, orderId) {
         ? "order_delivered"
         : "order_updated";
   realtime?.emitOrderUpdate(updated, eventName);
+  void fcm.notifyOrderEvent(updated, eventName);
   sendJson(response, 200, {
     order: account.role === "rider" ? riderOrderJson(updated, account.id) : orderJson(updated)
   });
@@ -775,6 +947,7 @@ async function handleCreateOrder(request, response) {
   };
   await customerOrders.insertOne(orderDocument);
   realtime?.emitOrderUpdate(orderDocument, "new_order");
+  void fcm.notifyOrderEvent(orderDocument, "new_order");
 
   sendJson(response, 201, {
     orderId,
@@ -801,7 +974,7 @@ async function handleOtpRequest(request, response) {
   const smtpConfiguration = email ? getSmtpConfiguration() : null;
 
   const challengeId = randomUUID();
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const code = String(randomInt(0, 10_000)).padStart(4, "0");
   const codeHash = hashOtp(challengeId, code);
   const recentChallenges = await otpChallenges.find({
     role,
@@ -864,8 +1037,8 @@ async function handleOtpRequest(request, response) {
 async function handleOtpVerify(request, response) {
   const body = await readJson(request);
   const challengeId = readString(body.challengeId, "challenge ID", 36);
-  const code = readString(body.code, "six-digit code", 6);
-  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {
+  const code = readString(body.code, "four-digit code", 4);
+  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{4}$/.test(code)) {
     throw new HttpError(400, "The verification code is invalid or expired.");
   }
 
@@ -907,6 +1080,121 @@ async function handleOtpVerify(request, response) {
     purpose: challenge.purpose,
     phone: challenge.phone
   });
+}
+
+async function getDailyReportCatchUpRanges(latestRange) {
+  const dueKey = latestRange.key;
+  const [latestSent, oldestUnsent] = await Promise.all([
+    dailyReports.findOne(
+      { status: "sent", report_key: { $lte: dueKey } },
+      { sort: { report_key: -1 } }
+    ),
+    dailyReports.findOne(
+      { status: { $ne: "sent" }, report_key: { $lte: dueKey } },
+      { sort: { report_key: 1 } }
+    )
+  ]);
+  const anchorKey = oldestUnsent?.report_key || latestSent?.report_key;
+  return getReportCatchUpRanges(latestRange, anchorKey);
+}
+
+async function sendDailyReport(range) {
+  const reportKey = range.key;
+  const now = new Date();
+  try {
+    const claim = await dailyReports.updateOne(
+      {
+        report_key: reportKey,
+        $or: [
+          { status: { $in: ["pending", "failed"] } },
+          { status: "sending", claim_expires_at: { $lte: now } },
+          { status: "sending", claim_expires_at: { $exists: false } }
+        ]
+      },
+      {
+        $set: {
+          status: "sending",
+          claim_expires_at: new Date(now.getTime() + 15 * 60 * 1000),
+          updated_at: now
+        },
+        $setOnInsert: { report_key: reportKey, created_at: now }
+      },
+      { upsert: true }
+    );
+    if (claim.matchedCount === 0 && claim.upsertedCount === 0) return;
+  } catch (error) {
+    if (error?.code === 11000) return;
+    throw error;
+  }
+
+  try {
+    const smtpConfiguration = getSmtpConfiguration();
+    const [riderOrders, restaurantOrders, riderAccounts] = await Promise.all([
+      customerOrders.find({
+        status: "DELIVERED",
+        updated_at: { $gte: range.start, $lt: range.end }
+      }).toArray(),
+      customerOrders.find({
+        created_at: { $gte: range.start, $lt: range.end }
+      }).sort({ created_at: 1 }).toArray(),
+      accounts.find(
+        { role: "rider" },
+        { projection: { id: 1, name: 1, upi_id: 1 } }
+      ).toArray()
+    ]);
+    const report = buildDailyReport({
+      range,
+      riderOrders,
+      restaurantOrders,
+      riderAccounts,
+      merchantUpiVpa
+    });
+    const transporter = nodemailer.createTransport(smtpConfiguration);
+    try {
+      await transporter.sendMail({
+        from: smtpConfiguration.from,
+        to: dailyReportConfig.recipient,
+        subject: report.subject,
+        text: report.text,
+        html: report.html
+      });
+    } finally {
+      transporter.close();
+    }
+    await dailyReports.updateOne(
+      { report_key: reportKey },
+      { $set: { status: "sent", sent_at: new Date(), updated_at: new Date() } }
+    );
+    console.info(`[Daily report sent] date=${reportKey} recipient=${dailyReportConfig.recipient}`);
+    const totalOrderPaise = restaurantOrders.reduce((sum, order) => sum + (Number(order.total_paise) || 0), 0);
+    const totalPayoutPaise = riderOrders.reduce(
+      (sum, order) => sum + (Number.isFinite(order.rider_payout_paise)
+        ? order.rider_payout_paise
+        : calculateRiderPayoutPaise(validDeliveryDistance(order.delivery_distance_m))),
+      0
+    );
+    void fcm.notifyDailyReport({
+      rangeKey: reportKey,
+      recipientEmail: dailyReportConfig.recipient,
+      orderCount: restaurantOrders.length,
+      deliveredCount: riderOrders.length,
+      totalOrderPaise,
+      totalPayoutPaise
+    });
+  } catch (error) {
+    await dailyReports.updateOne(
+      { report_key: reportKey },
+      {
+        $set: {
+          status: "failed",
+          error: error.message,
+          claim_expires_at: new Date(Date.now() + 5 * 60 * 1000),
+          updated_at: new Date()
+        }
+      }
+    ).catch(() => {});
+    throw error;
+  }
 }
 
 async function handleRequest(request, response) {
@@ -1003,6 +1291,22 @@ async function handleRequest(request, response) {
       await handleRestaurantOrders(request, response);
       return;
     }
+    if (request.method === "POST" && url.pathname === "/api/restaurant/bind") {
+      await handleBindRestaurant(request, response);
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/devices/token") {
+      await handleRegisterDeviceToken(request, response);
+      return;
+    }
+    if (request.method === "DELETE" && url.pathname === "/api/devices/token") {
+      await handleUnregisterDeviceToken(request, response);
+      return;
+    }
+    if (request.method === "PATCH" && url.pathname === "/api/rider/upi") {
+      await handleRiderUpi(request, response);
+      return;
+    }
     const acceptOrderMatch = url.pathname.match(/^\/api\/rider\/orders\/([0-9a-f-]{36})\/accept$/i);
     if (request.method === "POST" && acceptOrderMatch) {
       await handleAcceptOrder(request, response, acceptOrderMatch[1]);
@@ -1053,11 +1357,23 @@ async function handleRequest(request, response) {
 }
 
 const server = createServer(handleRequest);
-realtime = createRealtime({ server, customerOrders, getSessionAccount, allowedOrigins, allowedHosts });
+realtime = createRealtime({ server, customerOrders, getSessionAccount, getSessionToken, allowedOrigins, allowedHosts });
+const reportScheduler = dailyReportEnabled
+  ? createDailyReportScheduler({
+      config: dailyReportConfig,
+      onReport: sendDailyReport,
+      onError: error => console.error("Daily report failed.", error),
+      getCatchUpRanges: getDailyReportCatchUpRanges
+    })
+  : null;
 const listenHost = process.env.RENDER_EXTERNAL_URL ? "0.0.0.0" : "127.0.0.1";
 server.listen(port, listenHost, () => {
   console.log(`ACHAPOT service ready at ${appPublicUrl?.origin || localIpOrigin}`);
   console.log("Customer signup OTPs use SMTP; other development OTPs are printed to this console.");
+  console.log(fcm.enabled
+    ? "FCM push notifications enabled."
+    : "FCM push notifications disabled (FIREBASE_SERVICE_ACCOUNT_JSON not set).");
+  reportScheduler?.start().catch(error => console.error("Daily report scheduler failed.", error));
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
@@ -1068,5 +1384,6 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
       mongoClient.close().finally(() => process.exit(0));
     });
     realtime?.io.close();
+    reportScheduler?.stop();
   });
 }

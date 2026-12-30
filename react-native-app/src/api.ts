@@ -31,7 +31,7 @@ export async function clearSessionToken() {
 export async function apiRequest<T>(
   path: string,
   body?: unknown,
-  method?: 'GET' | 'POST' | 'PATCH',
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE',
 ): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',

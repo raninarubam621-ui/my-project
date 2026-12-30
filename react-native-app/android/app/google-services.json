@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "453496383871",
+    "project_id": "achapot",
+    "storage_bucket": "achapot.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:453496383871:android:c78405a3da9464931a124a",
+        "android_client_info": {
+          "package_name": "com.achapot.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC_yvCRZG5Q_Yx-ZkD2W1tCFtLxcz3b270"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
