@@ -6,10 +6,6 @@ export const storageKeys = {
   deliveryAddress: '@achapot/delivery-address',
   deliveryCoordinates: '@achapot/delivery-coordinates',
   locationPhotos: '@achapot/location-photos',
-  riderStats: (accountKey: string, dateKey: string) =>
-    `@achapot/rider-day:${accountKey}:${dateKey}`,
-  riderShifts: (accountKey: string) =>
-    `@achapot/rider-shifts:${accountKey}`,
 };
 
 export async function loadJson<T>(key: string, fallback: T): Promise<T> {

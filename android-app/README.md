@@ -25,6 +25,6 @@ This development workflow uses ADB reverse forwarding. Keep the device connected
 
 Edit `..\index.html`, `..\manifest.webmanifest`, or `..\service-worker.js` on the laptop, then refresh ACHAPOT on Android. These web changes do not require rebuilding the APK. Restart the running server after changing `..\server.mjs`. Rebuild the APK after changing the Android wrapper or its Gradle configuration.
 
-Rider order assignments/earnings and payment confirmation remain prototype/demo features; this setup only makes the existing app reachable over the internet.
+The current native Android app is in `..\react-native-app`. This directory is retained only for the legacy WebView wrapper; rider assignments and payment status come from the hosted ACHAPOT API.
 
 Android build tools are installed under `%LOCALAPPDATA%\ACHAPOT\android-build-tools`; the generated debug APK is `app\build\outputs\apk\debug\app-debug.apk`.

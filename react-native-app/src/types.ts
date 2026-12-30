@@ -1,26 +1,12 @@
-export type Role = 'customer' | 'rider';
-
-export interface CustomerProfile {
-  firstName?: string;
-  lastName?: string;
-  dateOfBirth?: string;
-  paymentDetails?: {
-    bankAccountNumber?: string;
-    ifscCode?: string;
-    upiId?: string;
-  };
-  saved?: boolean;
-}
+export type Role = 'customer' | 'rider' | 'restaurant';
 
 export interface User {
-  id?: string;
+  id: string;
   name: string;
   email: string;
   phone: string;
   role: Role;
-  isDemo?: boolean;
-  profile?: CustomerProfile;
-  profilePictureUri?: string;
+  restaurant_name?: string | null;
 }
 
 export interface Dish {
@@ -60,18 +46,51 @@ export interface DeliveryDetails extends DeliveryAddress {
   longitude: number | null;
 }
 
-export type RiderOrderStatus = 'Assigned' | 'Accepted' | 'Picked up' | 'Delivered';
+export type OrderStatus =
+  | 'PLACED'
+  | 'PREPARING'
+  | 'READY_FOR_PICKUP'
+  | 'OUT_FOR_DELIVERY'
+  | 'ARRIVED'
+  | 'DELIVERED';
 
-export interface RiderOrder {
+export interface OrderItem {
+  id: number;
+  name: string;
+  restaurantName: string;
+  quantity: number;
+  unitPricePaise: number;
+  lineTotalPaise: number;
+}
+
+export interface RiderLocation extends Coordinates {
+  accuracy: number;
+  timestamp: number;
+}
+
+export interface Order {
   id: string;
-  restaurant: string;
-  location: string;
-  latitude: number;
-  longitude: number;
-  status: RiderOrderStatus;
-  fee: number;
-  tip?: number;
-  deliveredAt?: string;
+  account_id?: string;
+  customer_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
+  delivery_address?: string;
+  delivery_details?: DeliveryDetails;
+  items: OrderItem[];
+  subtotal_paise: number;
+  delivery_fee_paise: number;
+  total_paise: number;
+  status: OrderStatus;
+  rider_id: string | null;
+  restaurant_name: string;
+  restaurant_names: string[];
+  payment_status: string;
+  rider_location?: RiderLocation;
+  created_at: string;
+  updated_at: string;
+  picked_up_at?: string;
+  arrived_at?: string;
+  delivered_at?: string;
 }
 
 export interface OrderResult {
@@ -82,6 +101,7 @@ export interface OrderResult {
   amountPaise: number;
   upiUri: string;
   paymentStatus: string;
+  status: OrderStatus;
 }
 
 export interface AuthResponse {

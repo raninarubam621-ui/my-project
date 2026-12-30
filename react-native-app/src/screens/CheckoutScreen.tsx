@@ -140,7 +140,7 @@ export function CheckoutScreen({
           />
           {status ? <Text style={commonStyles.error}>{status}</Text> : null}
           <Text style={commonStyles.muted}>
-            This prototype records payment as pending and cannot verify completion automatically.
+            Payment remains pending because the app cannot verify UPI completion automatically.
           </Text>
           <AppButton title="Back to menu" variant="secondary" onPress={done} style={styles.paymentButton} />
         </View>

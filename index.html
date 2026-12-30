@@ -41,10 +41,8 @@
       display: flex; align-items: center; gap: 10px; padding: 0; border: 0; color: var(--ink);
       background: transparent; text-align: left; font-size: 13px;
     }
-    .delivery-location[hidden], .rider-zone-control[hidden] { display: none; }
-    .rider-zone-control { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .rider-zone-select { max-width: 190px; padding: 5px 22px 5px 0; border: 0; color: var(--ink); background: transparent; font: inherit; font-size: 13px; font-weight: 700; }
-    .rider-zone-select:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+
+    .delivery-location[hidden] { display: none; }
     .location-pin { color: var(--orange); font-size: 20px; }
     .delivery-location small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 11px; }
     .delivery-location strong { font-size: 13px; }
@@ -56,7 +54,6 @@
       background: white; font-weight: 700; white-space: nowrap;
     }
     .account-button:hover { border-color: var(--orange); color: var(--orange-dark); }
-    .account-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
     .account-menu-caret { color: var(--muted); font-size: 12px; }
     .account-menu-panel { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; display: grid; width: min(290px, calc(100vw - 24px)); gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: var(--shadow); }
     .account-menu-panel[hidden] { display: none; }
@@ -243,7 +240,7 @@
     .checkout-map-link { display: none; margin-top: 9px; color: var(--orange-dark); font-size: 11px; font-weight: 800; text-decoration: none; }
     .checkout-map-link.visible { display: inline-block; }
     .form-field { display: block; margin: 13px 0; font-size: 12px; font-weight: 700; }
-    .form-field input { width: 100%; margin-top: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; outline-color: var(--orange); }
+    .form-field input, .form-field select { width: 100%; margin-top: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; outline-color: var(--orange); background: white; }
     .auth-role-tabs { display: flex; gap: 8px; margin-top: 18px; }
     .auth-role-tab { flex: 1; padding: 10px 8px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: white; font-size: 12px; font-weight: 800; }
     .auth-role-tab.active { border-color: var(--orange); color: var(--orange-dark); background: #fff5ef; }
@@ -255,28 +252,8 @@
     .auth-message { min-height: 18px; margin: 12px 0; color: var(--orange-dark); font-size: 12px; line-height: 1.5; }
     .auth-note { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .field-hint { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 400; }
-    .demo-access { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
-    .demo-access button { padding: 11px 8px; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); background: white; font-size: 11px; font-weight: 800; }
-    .demo-access button:hover { border-color: var(--orange); color: var(--orange-dark); }
     .account-email { overflow-wrap: anywhere; color: var(--muted); font-size: 13px; }
     .account-role { margin: 12px 0 5px; color: var(--orange-dark); font-size: 12px; font-weight: 800; }
-    .rider-profile-fields { margin: 18px 0; padding-top: 15px; border-top: 1px solid var(--line); }
-    .rider-profile-fields h3 { margin: 0; font-size: 15px; }
-    .rider-profile-fields .form-field { margin: 10px 0; }
-    .customer-payment-fields { margin: 18px 0; padding-top: 15px; border-top: 1px solid var(--line); }
-    .customer-payment-fields h3 { margin: 0; font-size: 15px; }
-    .customer-payment-fields .form-field { margin: 10px 0; }
-    .customer-profile-fields { margin: 18px 0; padding-top: 15px; border-top: 1px solid var(--line); }
-    .customer-profile-fields h3 { margin: 0; font-size: 15px; }
-    .customer-profile-fields .form-field { margin: 10px 0; }
-    .customer-name-photo-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: end; gap: 12px; }
-    .customer-name-photo-row .form-field { margin-bottom: 10px; }
-    .profile-picture-button { position: relative; display: grid; width: 42px; height: 42px; place-items: center; overflow: hidden; margin-bottom: 10px; padding: 3px; border: 1px dashed #d8cfc4; border-radius: 9px; color: var(--muted); background: #faf7f2; }
-    .profile-picture-button:hover { border-color: var(--orange); color: var(--orange-dark); }
-    .profile-picture-button svg { width: 25px; height: 34px; }
-    .profile-picture-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .profile-picture-preview[hidden] { display: none; }
-    .profile-picture-plus { position: absolute; right: -2px; bottom: -2px; display: grid; width: 21px; height: 21px; place-items: center; border: 2px solid white; border-radius: 50%; color: white; background: var(--orange); font-size: 16px; font-weight: 700; line-height: 1; }
     .logout-button { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: white; font-weight: 700; }
     .rider-hero { min-height: 245px; }
     .rider-dashboard { max-width: 1050px; margin: 30px auto; }
@@ -284,27 +261,6 @@
     .rider-dashboard-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.8px; }
     .rider-dashboard-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
     .rider-dashboard-actions { display: flex; align-items: center; gap: 8px; }
-    .rider-online-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: white; font-size: 11px; font-weight: 800; }
-    .rider-online-toggle:hover { border-color: #aab2bc; }
-    .rider-online-toggle:focus-visible { outline: 3px solid rgba(22, 163, 74, .25); outline-offset: 2px; }
-    .rider-online-toggle.online { border-color: #16a34a; color: white; background: #16a34a; }
-    .rider-online-toggle.online:hover { border-color: #15803d; background: #15803d; }
-    .rider-online-indicator { width: 14px; height: 14px; flex: 0 0 14px; border: 2px solid #aab2bc; border-radius: 50%; background: white; }
-    .rider-online-toggle.online .rider-online-indicator { border-color: white; background: white; }
-    .rider-online-toggle[hidden] { display: none; }
-    .demo-badge { flex: 0 0 auto; padding: 7px 10px; border-radius: 9px; color: #8a672b; background: #fff2d8; font-size: 10px; font-weight: 800; }
-    .rider-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 27px; }
-    .rider-stat { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: white; }
-    .rider-stat-label { color: var(--muted); font-size: 11px; font-weight: 700; }
-    .rider-stat-value { margin-top: 8px; font-size: 24px; font-weight: 800; letter-spacing: -.8px; }
-    .rider-goal-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-    .rider-goal-row label { color: var(--muted); font-size: 10px; font-weight: 700; }
-    .rider-goal-row input { width: 92px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; font-size: 11px; }
-    .rider-earnings-meter meter { display: block; width: 100%; height: 12px; margin-top: 10px; }
-    .rider-meter-caption { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
-    .rider-gps-status { min-height: 30px; margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
-    .rider-gps-note { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
-    #rider-main { padding-bottom: 112px; }
     .rider-subpage { max-width: 1050px; margin: 30px auto; }
     .rider-subpage h2 { margin: 0; font-size: 24px; letter-spacing: -.8px; }
     .rider-subpage-intro { margin: 6px 0 20px; color: var(--muted); font-size: 13px; }
@@ -369,7 +325,6 @@
       .topbar { height: auto; min-height: 65px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "brand . actions" "location location location"; row-gap: 8px; padding: 10px 18px; }
       .brand-group { grid-area: brand; gap: 7px; }
       .delivery-location { grid-area: location; }
-      .rider-zone-control { grid-area: location; }
       .delivery-location > span:last-child { flex: 1; }
       .top-actions { grid-area: actions; }
       .brand-wordmark { max-width: 94px; height: 34px; }
@@ -390,16 +345,11 @@
       .rider-dashboard { margin-top: 24px; }
       .rider-dashboard-heading { align-items: start; flex-wrap: wrap; }
       .rider-dashboard-heading h2 { font-size: 21px; }
-      .rider-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-      .rider-stat:first-child { grid-column: 1 / -1; }
-      .rider-stat { padding: 13px; }
-      .rider-stat-value { font-size: 20px; }
       .rider-subpage { margin-top: 24px; }
       .rider-earning-breakdown { gap: 8px; }
       .rider-earning-breakdown article { padding: 12px; }
       .rider-earning-breakdown strong { font-size: 17px; }
       .rider-history-day, .rider-shift-day { padding: 13px; }
-      #rider-main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
       .rider-order-card { padding: 14px; }
       .rider-order-bottom { align-items: start; }
       .menu-grid { gap: 12px; }
@@ -426,8 +376,6 @@
       .brand { gap: 5px; }
       .brand-wordmark { max-width: 62px; }
       .brand-group { gap: 5px; }
-      .rider-online-toggle { min-height: 32px; gap: 5px; padding: 6px 8px; font-size: 10px; }
-      .rider-online-indicator { width: 12px; height: 12px; flex-basis: 12px; }
       .top-actions { gap: 6px; }
       .account-button, .cart-trigger { padding: 8px; font-size: 10px; }
     }
@@ -437,37 +385,16 @@
   <header class="topbar">
     <div class="brand-group">
       <a class="brand" href="#" aria-label="ACHAPOT home"><img class="brand-mark" src="achapot-icon.svg" alt=""><img class="brand-wordmark" src="achapot-noodle.svg" alt=""></a>
-      <button class="rider-online-toggle" id="rider-online-toggle" type="button" role="switch" aria-checked="false" aria-label="Rider availability and GPS" hidden>
-        <span class="rider-online-indicator" aria-hidden="true"></span><span id="rider-online-label">Offline</span>
-      </button>
     </div>
-    <button class="delivery-location" id="choose-location" type="button" aria-haspopup="dialog" aria-controls="location-modal">
+    <button class="delivery-location" id="choose-location" type="button" aria-haspopup="dialog" aria-controls="location-modal" hidden>
       <span class="location-pin" aria-hidden="true">⌖</span>
       <span><small>Delivering to</small><strong id="selected-location">Imphal, Manipur</strong></span>
       <span aria-hidden="true">▾</span>
     </button>
-    <label class="rider-zone-control" id="rider-zone-control" hidden>
-      <span class="location-pin" aria-hidden="true">⌖</span>
-      <span><small>Rider zone</small>
-        <select class="rider-zone-select" id="rider-zone-select" aria-label="Select rider zone">
-          <option value="">Select zone</option>
-          <option value="Majorkhul">Majorkhul</option>
-          <option value="Singjamei">Singjamei</option>
-          <option value="Lilong">Lilong</option>
-          <option value="Kwakeithel">Kwakeithel</option>
-          <option value="Thangmeiband">Thangmeiband</option>
-          <option value="Uripok">Uripok</option>
-          <option value="Wangkhei">Wangkhei</option>
-          <option value="Keishampat">Keishampat</option>
-          <option value="Babupara">Babupara</option>
-          <option value="Paona Bazar">Paona Bazar</option>
-        </select>
-      </span>
-    </label>
     <div class="top-actions">
       <div class="account-menu" id="account-menu">
         <button class="account-button" id="account-button" type="button" aria-expanded="false" aria-controls="account-menu-panel">
-          <img class="account-avatar" id="account-avatar" alt="" hidden><span id="account-button-label">Sign in / Register</span><span class="account-menu-caret" aria-hidden="true">▾</span>
+<span id="account-button-label">Sign in / Register</span><span class="account-menu-caret" aria-hidden="true">▾</span>
         </button>
         <div class="account-menu-panel" id="account-menu-panel" aria-labelledby="account-button" hidden>
           <div class="account-menu-summary">
@@ -479,7 +406,7 @@
           <button class="account-menu-profile" id="account-menu-profile" type="button">Profile &amp; account details</button>
         </div>
       </div>
-      <button class="cart-trigger" id="open-cart" type="button" aria-controls="cart" aria-expanded="false">🛍 <span id="cart-trigger-count">Cart</span></button>
+      <button class="cart-trigger" id="open-cart" type="button" aria-controls="cart" aria-expanded="false" hidden>🛍 <span id="cart-trigger-count">Cart</span></button>
     </div>
   </header>
 
@@ -502,6 +429,7 @@
       </div>
       <nav class="categories" id="categories" aria-label="Food categories"></nav>
       <div class="content-grid"><div class="menu-grid" id="menu-grid" aria-live="polite"></div></div>
+      <p class="auth-note" id="cart-status" role="status" aria-live="polite"></p>
     </section>
   </main>
   <button class="cart-backdrop" id="cart-backdrop" type="button" aria-label="Close your order" tabindex="-1"></button>
@@ -519,79 +447,43 @@
   </aside>
   <main id="rider-main" hidden>
     <div id="rider-home-view" class="rider-view">
-    <section class="hero rider-hero" aria-label="Delivery rider dashboard">
+      <section class="hero rider-hero" aria-label="Delivery rider dashboard">
+        <div class="hero-copy">
+          <span class="eyebrow">✦ ACHAPOT delivery team</span>
+          <h1>Every order.<br>Every mile.</h1>
+          <p id="rider-welcome">Your delivery dashboard is ready.</p>
+        </div>
+        <span class="hero-spark">✳</span>
+        <div class="hero-art" aria-hidden="true">🛵</div>
+      </section>
+      <section class="rider-dashboard" aria-label="Rider orders">
+        <div class="rider-dashboard-heading">
+          <div><h2>Rider dashboard</h2><p>Track orders assigned to your account.</p></div>
+        </div>
+        <h3 class="rider-orders-heading">Rider orders</h3>
+        <p class="auth-note" id="rider-order-status" role="status" aria-live="polite"></p>
+        <div class="rider-order-list" id="rider-order-list" aria-live="polite"></div>
+        <p class="directory-note">Orders and status updates are loaded from your ACHAPOT account.</p>
+      </section>
+    </div>
+  </main>
+  <main id="restaurant-main" hidden>
+    <section class="hero rider-hero" aria-label="Restaurant dashboard">
       <div class="hero-copy">
-        <span class="eyebrow">✦ ACHAPOT delivery team</span>
-        <h1>Every order.<br>Every mile.</h1>
-        <p id="rider-welcome">Your delivery dashboard is ready.</p>
+        <span class="eyebrow">✦ ACHAPOT restaurant team</span>
+        <h1>Your kitchen.<br>Every order.</h1>
+        <p id="restaurant-welcome">Your restaurant dashboard is ready.</p>
       </div>
       <span class="hero-spark">✳</span>
-      <div class="hero-art" aria-hidden="true">🛵</div>
+      <div class="hero-art" aria-hidden="true">🍽</div>
     </section>
-    <section class="rider-dashboard" aria-label="Rider orders and earnings">
+    <section class="rider-dashboard" aria-label="Restaurant orders">
       <div class="rider-dashboard-heading">
-        <div><h2>Rider dashboard</h2><p>Track assigned orders and today’s earnings.</p></div>
-        <div class="rider-dashboard-actions">
-          <span class="demo-badge">SAMPLE ACTIVITY</span>
-        </div>
+        <div><h2>Restaurant orders</h2><p>Prepare orders and mark them ready for rider pickup.</p></div>
       </div>
-      <div class="rider-stats">
-        <article class="rider-stat rider-earnings-meter">
-          <div class="rider-stat-label">Today’s earnings</div>
-          <div class="rider-stat-value" id="rider-earnings">₹0</div>
-          <meter id="rider-earnings-progress" min="0" max="500" value="0" aria-label="Earnings progress toward daily target"></meter>
-          <div class="rider-goal-row"><label for="rider-daily-target">Daily target</label><input id="rider-daily-target" type="number" min="1" max="100000" step="50" value="500" inputmode="numeric" aria-label="Daily earnings target in rupees"></div>
-          <p class="rider-meter-caption" id="rider-meter-caption">₹0 of ₹500 target</p>
-        </article>
-        <article class="rider-stat"><div class="rider-stat-label">Active deliveries</div><div class="rider-stat-value" id="rider-active-count">0</div></article>
-        <article class="rider-stat"><div class="rider-stat-label">Completed today</div><div class="rider-stat-value" id="rider-completed-count">0</div></article>
-        <article class="rider-stat">
-          <div class="rider-stat-label">Distance covered today</div>
-          <div class="rider-stat-value"><span id="rider-distance">0.00</span> km</div>
-          <p class="rider-gps-status" id="rider-gps-status" role="status" aria-live="polite">Offline. Switch Online to enable GPS on this rider device.</p>
-          <p class="rider-gps-note">Online uses this rider device’s GPS after permission. Only today’s distance total is saved here; the route is not stored.</p>
-        </article>
-      </div>
-      <h3 class="rider-orders-heading">Your assigned orders</h3>
-      <div class="rider-order-list" id="rider-order-list" aria-live="polite"></div>
-      <p class="directory-note">Demo orders and earnings are sample data; confirm pickup details before travel. Live assignments require a connected dispatch service.</p>
+      <p class="auth-note" id="restaurant-order-status" role="status" aria-live="polite"></p>
+      <div class="rider-order-list" id="restaurant-order-list" aria-live="polite"></div>
     </section>
-    </div>
-    <section class="rider-subpage rider-view" id="rider-earnings-view" aria-labelledby="rider-earnings-title" hidden>
-      <h2 id="rider-earnings-title">Earnings</h2>
-      <p class="rider-subpage-intro">Your earnings and delivered orders for this week.</p>
-      <section class="rider-week-total" aria-label="Weekly earnings summary">
-        <div class="rider-week-total-label">Total earned this week</div>
-        <div class="rider-week-total-value" id="rider-week-total">₹0</div>
-        <div class="rider-week-total-range" id="rider-week-range"></div>
-      </section>
-      <div class="rider-earning-breakdown">
-        <article><span>Delivery pay</span><strong id="rider-week-delivery-pay">₹0</strong></article>
-        <article><span>Customer tips</span><strong id="rider-week-tips">₹0</strong></article>
-        <article><span>Orders delivered</span><strong id="rider-week-order-count">0</strong></article>
-      </div>
-      <h3 class="rider-history-heading">Daily delivered-order history</h3>
-      <div class="rider-history-list" id="rider-history-list" aria-live="polite"></div>
-      <p class="rider-shift-note">This prototype displays sample orders. Live delivery earnings and customer tips require connected order data.</p>
-    </section>
-    <section class="rider-subpage rider-view" id="rider-shifts-view" aria-labelledby="rider-shifts-title" hidden>
-      <h2 id="rider-shifts-title">Book a shift</h2>
-      <p class="rider-subpage-intro">Choose an available delivery shift for the coming week.</p>
-      <p class="rider-shift-note">Demo bookings are saved on this device only and are not sent to a dispatch service.</p>
-      <p class="rider-shift-status" id="rider-shift-status" role="status" aria-live="polite"></p>
-      <div class="rider-shift-list" id="rider-shift-list"></div>
-    </section>
-    <nav class="rider-bottom-nav" id="rider-bottom-nav" aria-label="Rider navigation" hidden>
-      <button class="rider-nav-button active" type="button" data-rider-view="home" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg><span>Home</span>
-      </button>
-      <button class="rider-nav-button" type="button" data-rider-view="earnings" aria-current="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Earnings</span>
-      </button>
-      <button class="rider-nav-button" type="button" data-rider-view="shifts" aria-current="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg><span>Shifts</span>
-      </button>
-    </nav>
   </main>
   <footer>© 2026 ACHAPOT · Good food brings us together.</footer>
 
@@ -656,7 +548,7 @@
         <span aria-hidden="true">📱</span><h2>Awaiting UPI payment</h2>
         <p id="payment-status-copy"></p>
         <a class="checkout-button upi-payment-link" id="upi-payment-link" href="#" target="_blank" rel="noopener noreferrer">Open UPI app</a>
-        <p class="auth-note">Approve the payment in your UPI app. This prototype records the payment as pending and cannot verify completion automatically.</p>
+        <p class="auth-note">Approve the payment in your UPI app. Your order remains pending until payment is confirmed.</p>
         <button class="logout-button" id="done-button" type="button">Back to menu</button>
       </div>
     </div>
@@ -726,6 +618,7 @@
         <div class="auth-role-tabs" role="group" aria-label="Account type">
           <button class="auth-role-tab active" type="button" data-account-role="customer" aria-pressed="true">Customer</button>
           <button class="auth-role-tab" type="button" data-account-role="rider" aria-pressed="false">Delivery rider</button>
+          <button class="auth-role-tab" type="button" data-account-role="restaurant" aria-pressed="false">Restaurant</button>
         </div>
         <form class="auth-form" id="login-form">
           <label class="form-field">Phone number or email<input name="identifier" type="text" required autocomplete="username" placeholder="+919876543210 or you@example.com"><span class="field-hint">Phone numbers must include +country code in E.164 format.</span></label>
@@ -736,6 +629,13 @@
         <form class="auth-form" id="register-form" hidden>
           <label class="form-field">Full name<input name="name" required autocomplete="name" placeholder="Alex Morgan"></label>
           <label class="form-field">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+          <label class="form-field" id="restaurant-name-field" hidden>Restaurant
+            <select id="restaurant-name" name="restaurantName" autocomplete="organization">
+              <option value="">Select restaurant</option>
+              <option value="Mellow">Mellow</option>
+              <option value="Laziz Pizza">Laziz Pizza</option>
+            </select>
+          </label>
           <button class="signup-otp-send" id="send-signup-otp" type="button">Send email verification code</button>
           <div class="signup-otp-step" id="signup-otp-step" hidden>
             <label class="form-field">Email verification code<input id="signup-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter the 6-digit code"><span class="field-hint">Check your inbox for the code. It expires in 5 minutes.</span></label>
@@ -746,11 +646,7 @@
         </form>
         <p class="auth-switch" id="login-prompt" hidden>Already have an account? <button type="button" data-auth-mode="login">Log in</button></p>
         <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
-        <div class="demo-access" aria-label="Demo account access">
-          <button type="button" data-demo-role="customer">Demo customer</button>
-          <button type="button" data-demo-role="rider">Demo rider</button>
-        </div>
-        <p class="auth-note">Customer and rider accounts and sign-in records are stored in MongoDB Atlas through the hosted ACHAPOT service. Passwords are hashed and never logged.</p>
+        <p class="auth-note">Customer, rider, and restaurant accounts and sign-in records are stored in MongoDB Atlas through the hosted ACHAPOT service. Passwords are hashed and never logged. Email verification is required for every account type.</p>
       </div>
       <div class="account-panel" id="account-panel" hidden>
         <h2 id="account-greeting">Your account</h2>
@@ -758,42 +654,6 @@
         <p class="account-email" id="account-email"></p>
         <p class="account-email" id="account-phone"></p>
         <p class="auth-note" id="account-session-note" role="status" aria-live="polite">You’re signed in on this browser.</p>
-        <div class="customer-profile-fields" id="customer-profile-fields" hidden>
-          <h3>Personal details</h3>
-          <p class="auth-note">Demo only: press Save to keep these details in browser memory for this page session. Don’t enter real personal information.</p>
-          <div class="customer-name-photo-row">
-            <label class="form-field">First name<input id="customer-first-name" type="text" autocomplete="off" placeholder="Enter first name"></label>
-            <button class="profile-picture-button" id="upload-profile-picture" type="button" aria-label="Add profile picture" title="Add profile picture">
-              <svg id="profile-picture-placeholder" viewBox="0 0 48 64" fill="none" aria-hidden="true"><rect x="2" y="2" width="44" height="60" rx="4" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="22" r="8" stroke="currentColor" stroke-width="2"/><path d="M10 52c1.5-9 6-14 14-14s12.5 5 14 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <img class="profile-picture-preview" id="profile-picture-preview" alt="" hidden>
-              <span class="profile-picture-plus" aria-hidden="true">+</span>
-            </button>
-          </div>
-          <label class="form-field">Last name<input id="customer-last-name" type="text" autocomplete="off" placeholder="Enter last name"></label>
-          <label class="form-field">Date of birth<input id="customer-date-of-birth" type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY"></label>
-          <input id="profile-picture-input" type="file" accept="image/*" hidden>
-          <p class="auth-note" id="profile-picture-status" role="status" aria-live="polite">Choose an image up to 5 MB.</p>
-        </div>
-        <div class="customer-payment-fields" id="customer-payment-fields" hidden>
-          <h3>Payment details</h3>
-          <p class="auth-note">Demo only: press Save to keep these details in browser memory for this page session. Payment processing isn’t connected; don’t enter real bank or payment information.</p>
-          <label class="form-field">Bank account number<input id="customer-bank-account" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter bank account number"></label>
-          <label class="form-field">IFSC code<input id="customer-ifsc" type="text" maxlength="11" autocomplete="off" autocapitalize="characters" placeholder="Enter IFSC code"></label>
-          <label class="form-field">UPI ID<input id="customer-upi" type="text" autocomplete="off" autocapitalize="off" placeholder="name@bank"></label>
-        </div>
-        <button class="checkout-button" id="save-customer-profile" type="button" hidden>Save</button>
-        <p class="auth-note" id="customer-save-status" role="status" aria-live="polite" hidden></p>
-        <div class="rider-profile-fields" id="rider-profile-fields" hidden>
-          <h3>Rider verification &amp; payout</h3>
-          <p class="auth-note">Demo only: details aren’t saved and are cleared when the profile closes. Verify checks formats only; no identity or bank records are checked. Don’t enter real personal or bank information.</p>
-          <label class="form-field">Aadhaar number<input id="rider-aadhaar" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Enter Aadhaar number"></label>
-          <label class="form-field">PAN card number<input id="rider-pan" type="text" maxlength="10" autocomplete="off" placeholder="Enter PAN card number"></label>
-          <label class="form-field">Two-wheeler vehicle number<input id="rider-vehicle" type="text" autocomplete="off" placeholder="Enter vehicle registration number"></label>
-          <label class="form-field">Bank account number<input id="rider-bank-account" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter bank account number"></label>
-          <label class="form-field">IFSC code<input id="rider-ifsc" type="text" maxlength="11" autocomplete="off" placeholder="Enter IFSC code"></label>
-          <button class="checkout-button" id="rider-verify-button" type="button">Verify profile</button>
-          <p class="auth-note" id="rider-verification-message" role="status" aria-live="polite"></p>
-        </div>
         <button class="logout-button" id="logout-button" type="button">Log out</button>
       </div>
     </div>
@@ -819,12 +679,8 @@
       { name: "KFC (Kentucky Fried Chicken)", type: "Fried chicken", osmType: "node", id: 11254791656, icon: "🍗" },
       { name: "D-Box Cafe", type: "Cafe", osmType: "way", id: 586968735, icon: "☕" }
     ];
-    const riderOrders = [
-      { id: "ACH-2083", restaurant: "Sakura Restaurant", location: "NH2, New Lambulane, Imphal East", latitude: 24.8108758, longitude: 93.9384031, status: "Assigned", fee: 75 },
-      { id: "ACH-2078", restaurant: "Laziz Pizza", location: "Tiddim Road, Tulihal, Imphal West", latitude: 24.7930777, longitude: 93.9279594, status: "Picked up", fee: 90 },
-      { id: "ACH-2071", restaurant: "KFC (Kentucky Fried Chicken)", location: "Loklaobung Bamon-Leikai Road, Babupara", latitude: 24.7896188, longitude: 93.9414075, status: "Delivered", fee: 80, tip: 0, deliveredAt: new Date().toISOString() },
-      { id: "ACH-2068", restaurant: "D-Box Cafe", location: "NH102, Babupara, Imphal", latitude: 24.7814051, longitude: 93.9392532, status: "Delivered", fee: 65, tip: 0, deliveredAt: new Date().toISOString() }
-    ];
+    let riderOrders = [];
+    let restaurantOrders = [];
     const dishes = [
       { id: 1, name: "Chicken Biryani", restaurantName: "Mellow", desc: "Chicken and aromatic spiced rice.", price: 249, category: "Biryani", image: "https://images.unsplash.com/photo-1631515242808-497c3fbd3972?auto=format&fit=crop&w=700&q=82" },
       { id: 2, name: "Butter Chicken", restaurantName: "Mellow", desc: "Chicken in a creamy tomato-based sauce.", price: 299, category: "Chicken", image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=700&q=82" },
@@ -848,13 +704,6 @@
     let deliveryMap = null;
     let deliveryMarker = null;
     let currentAccount = null;
-    let riderGpsWatchId = null;
-    let riderLastGpsFix = null;
-    let riderDailyStats = { distanceKm: 0, target: 500 };
-    let riderStatsStorageKey = "";
-    let currentRiderView = "home";
-    let riderShiftStorageKey = "";
-    let bookedRiderShiftKeys = [];
     let restaurantDetailsTrigger = null;
     let activeRole = "customer";
     let accountRestoreMessage = "";
@@ -863,67 +712,6 @@
     let signupOtpPhone = "";
     let signupOtpVerified = false;
     const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
-    const localDateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-    function riderStorageAccountKey() {
-      if (!currentAccount || currentAccount.role !== "rider") return "";
-      return currentAccount.id || (currentAccount.isDemo ? "demo" : "account");
-    }
-
-    function riderStorageKeyForToday() {
-      const accountKey = riderStorageAccountKey();
-      if (!accountKey) return "";
-      return `achapot-rider-day:${accountKey}:${localDateKey(new Date())}`;
-    }
-
-    function loadRiderDailyStats() {
-      const key = riderStorageKeyForToday();
-      if (key === riderStatsStorageKey) return;
-      riderLastGpsFix = null;
-      riderDailyStats = { distanceKm: 0, target: 500 };
-      let saved;
-      try {
-        saved = localStorage.getItem(key);
-      } catch {
-        throw new Error("This browser blocked local storage. Enable site storage to save today’s GPS distance.");
-      }
-      let parsed = null;
-      if (saved !== null) {
-        try {
-          parsed = JSON.parse(saved);
-        } catch {
-          throw new Error("Saved rider meter data is unreadable. Clear this site’s stored data to start a fresh meter.");
-        }
-        if (!parsed || !Number.isFinite(parsed.distanceKm) || parsed.distanceKm < 0 ||
-            !Number.isFinite(parsed.target) || parsed.target < 1 || parsed.target > 100000) {
-          throw new Error("Saved rider meter data is invalid. Clear this site’s stored data to start a fresh meter.");
-        }
-      }
-      riderStatsStorageKey = key;
-      riderDailyStats = {
-        distanceKm: parsed?.distanceKm || 0,
-        target: parsed?.target || 500
-      };
-    }
-
-    function saveRiderDailyStats() {
-      try {
-        localStorage.setItem(riderStatsStorageKey, JSON.stringify(riderDailyStats));
-      } catch {
-        throw new Error("Today’s meter could not be saved in this browser. Enable site storage and try again.");
-      }
-    }
-
-    function haversineDistanceMeters(first, second) {
-      const radians = degrees => degrees * Math.PI / 180;
-      const latitudeDelta = radians(second.latitude - first.latitude);
-      const longitudeDelta = radians(second.longitude - first.longitude);
-      const a = Math.sin(latitudeDelta / 2) ** 2 +
-        Math.cos(radians(first.latitude)) * Math.cos(radians(second.latitude)) *
-        Math.sin(longitudeDelta / 2) ** 2;
-      return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
     function googleMapsSearchUrl(query, placeId) {
       const url = new URL("https://www.google.com/maps/search/");
       url.searchParams.set("api", "1");
@@ -965,323 +753,155 @@
       restaurantDetailsTrigger = null;
     }
 
-    function renderRiderEarnings() {
-      const now = new Date();
-      const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
-      const weekEnd = new Date(weekStart);
-      weekEnd.setDate(weekEnd.getDate() + 7);
-      const orders = riderOrders.filter(order => {
-        if (order.status !== "Delivered" || !order.deliveredAt) return false;
-        const deliveredAt = new Date(order.deliveredAt);
-        return !Number.isNaN(deliveredAt.getTime()) && deliveredAt >= weekStart && deliveredAt < weekEnd;
-      });
-      const deliveryPay = orders.reduce((total, order) => total + order.fee, 0);
-      const tips = orders.reduce((total, order) => total + (Number.isFinite(order.tip) ? Math.max(0, order.tip) : 0), 0);
-      document.getElementById("rider-week-total").textContent = money(deliveryPay + tips);
-      document.getElementById("rider-week-delivery-pay").textContent = money(deliveryPay);
-      document.getElementById("rider-week-tips").textContent = money(tips);
-      document.getElementById("rider-week-order-count").textContent = orders.length;
-      document.getElementById("rider-week-range").textContent =
-        `${weekStart.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${new Date(weekEnd.getTime() - 1).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
-      const groupedOrders = new Map();
-      orders.forEach(order => {
-        const dateKey = localDateKey(new Date(order.deliveredAt));
-        if (!groupedOrders.has(dateKey)) groupedOrders.set(dateKey, []);
-        groupedOrders.get(dateKey).push(order);
-      });
-      const history = [...groupedOrders.entries()].sort(([first], [second]) => second.localeCompare(first));
-      document.getElementById("rider-history-list").innerHTML = history.length
-        ? history.map(([dateKey, dayOrders]) => {
-          const day = new Date(`${dateKey}T00:00:00`);
-          const dayTotal = dayOrders.reduce((total, order) =>
-            total + order.fee + (Number.isFinite(order.tip) ? Math.max(0, order.tip) : 0), 0);
-          return `
-            <article class="rider-history-day">
-              <div class="rider-history-day-head"><span>${day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</span><span class="rider-history-day-total">${money(dayTotal)}</span></div>
-              ${dayOrders.map(order => {
-                const tip = Number.isFinite(order.tip) ? Math.max(0, order.tip) : 0;
-                return `<div class="rider-history-order">
-                  <div class="rider-history-order-detail"><strong>${order.restaurant}</strong><span>Order ${order.id} · Delivery pay ${money(order.fee)} · Customer tip ${money(tip)}</span></div>
-                  <span class="rider-history-order-amount">${money(order.fee + tip)}</span>
-                </div>`;
-              }).join("")}
-            </article>`;
-        }).join("")
-        : `<p class="rider-history-empty">No delivered orders recorded this week.</p>`;
+    function escapeHtml(value) {
+      const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;" };
+      return String(value ?? "").replace(/[&<>"']/g, character =>
+        character === '"' ? "&quot;" : entities[character]);
     }
 
-    function riderShiftStorageKeyForAccount() {
-      const accountKey = riderStorageAccountKey();
-      return accountKey ? `achapot-rider-shifts:${accountKey}` : "";
+    function riderOrderRestaurant(order) {
+      if (order.restaurant_name) return order.restaurant_name;
+      if (Array.isArray(order.restaurant_names) && order.restaurant_names.length) return order.restaurant_names.join(", ");
+      return "Restaurant";
     }
 
-    function loadBookedRiderShifts() {
-      const key = riderShiftStorageKeyForAccount();
-      if (key === riderShiftStorageKey) return;
-      let saved;
-      try {
-        saved = localStorage.getItem(key);
-      } catch {
-        throw new Error("This browser blocked local storage. Enable site storage to save shift bookings.");
-      }
-      let parsed = [];
-      if (saved !== null) {
-        try {
-          parsed = JSON.parse(saved);
-        } catch {
-          throw new Error("Saved shift bookings are unreadable. Clear this site’s stored data to book again.");
-        }
-        if (!Array.isArray(parsed) || parsed.some(shift => typeof shift !== "string" || shift.length > 80)) {
-          throw new Error("Saved shift bookings are invalid. Clear this site’s stored data to book again.");
-        }
-      }
-      riderShiftStorageKey = key;
-      bookedRiderShiftKeys = parsed;
+    function riderOrderAddress(order) {
+      const details = order.delivery_details || {};
+      return order.delivery_address || [details.buildingStreet, details.areaLocality, details.landmark].filter(Boolean).join(", ") || "Delivery address";
     }
 
-    function saveBookedRiderShifts() {
-      try {
-        localStorage.setItem(riderShiftStorageKey, JSON.stringify(bookedRiderShiftKeys));
-      } catch {
-        throw new Error("Shift booking could not be saved in this browser. Enable site storage and try again.");
-      }
+    function riderOrderMapUrl(order) {
+      const details = order.delivery_details || {};
+      if (!Number.isFinite(details.latitude) || !Number.isFinite(details.longitude)) return "";
+      return googleMapsSearchUrl(details.latitude + "," + details.longitude);
     }
 
-    function getAvailableRiderShifts() {
-      const now = new Date();
-      const definitions = [
-        { id: "morning", label: "Morning", startHour: 8, endHour: 12 },
-        { id: "afternoon", label: "Afternoon", startHour: 12, endHour: 16 },
-        { id: "evening", label: "Evening", startHour: 16, endHour: 20 }
-      ];
-      const shifts = [];
-      for (let offset = 0; offset < 7; offset += 1) {
-        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-        const dateKey = localDateKey(day);
-        const dayLabel = offset === 0
-          ? "Today"
-          : offset === 1
-            ? "Tomorrow"
-            : day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
-        definitions.forEach(definition => {
-          const start = new Date(day);
-          start.setHours(definition.startHour, 0, 0, 0);
-          if (start <= now) return;
-          const end = new Date(day);
-          end.setHours(definition.endHour, 0, 0, 0);
-          const timeLabel = date => date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-          shifts.push({
-            key: `${dateKey}:${definition.id}`,
-            dayLabel,
-            label: definition.label,
-            time: `${timeLabel(start)} – ${timeLabel(end)}`
-          });
-        });
-      }
-      return shifts;
-    }
-
-    function renderRiderShifts() {
-      const status = document.getElementById("rider-shift-status");
-      try {
-        loadBookedRiderShifts();
-      } catch (error) {
-        status.textContent = error.message;
-        document.getElementById("rider-shift-list").innerHTML = "";
-        return;
-      }
-      const shiftsByDay = new Map();
-      getAvailableRiderShifts().forEach(shift => {
-        if (!shiftsByDay.has(shift.dayLabel)) shiftsByDay.set(shift.dayLabel, []);
-        shiftsByDay.get(shift.dayLabel).push(shift);
-      });
-      const days = [...shiftsByDay.entries()];
-      status.textContent = "";
-      document.getElementById("rider-shift-list").innerHTML = days.length
-        ? days.map(([dayLabel, shifts]) => `
-          <article class="rider-shift-day">
-            <h3>${dayLabel}</h3>
-            ${shifts.map(shift => {
-              const booked = bookedRiderShiftKeys.includes(shift.key);
-              return `<div class="rider-shift-row">
-                <span>${shift.label} · ${shift.time}</span>
-                <button class="rider-shift-book${booked ? " booked" : ""}" type="button" data-rider-shift="${shift.key}" aria-pressed="${booked}">${booked ? "Booked" : "Book shift"}</button>
-              </div>`;
-            }).join("")}
-          </article>`).join("")
-        : `<p class="rider-history-empty">No upcoming shifts are available.</p>`;
-    }
-
-    function setRiderView(view, shouldScroll = true) {
-      const views = {
-        home: document.getElementById("rider-home-view"),
-        earnings: document.getElementById("rider-earnings-view"),
-        shifts: document.getElementById("rider-shifts-view")
+    function riderOrderStatusLabel(status) {
+      const labels = {
+        PLACED: "Placed",
+        PREPARING: "Preparing",
+        READY_FOR_PICKUP: "Ready for pickup",
+        OUT_FOR_DELIVERY: "Out for delivery",
+        ARRIVED: "Arrived",
+        DELIVERED: "Delivered"
       };
-      if (!views[view]) return;
-      currentRiderView = view;
-      Object.entries(views).forEach(([name, section]) => {
-        section.hidden = name !== view;
-      });
-      document.querySelectorAll("[data-rider-view]").forEach(button => {
-        const selected = button.dataset.riderView === view;
-        button.classList.toggle("active", selected);
-        button.setAttribute("aria-current", selected ? "page" : "false");
-      });
-      if (view === "earnings") renderRiderEarnings();
-      if (view === "shifts") renderRiderShifts();
-      if (shouldScroll) window.scrollTo(0, 0);
+      return labels[status] || String(status || "Unknown").replaceAll("_", " ");
     }
 
     function renderRiderDashboard() {
-      setRiderOnlineState(riderGpsWatchId !== null);
-      const today = localDateKey(new Date());
-      const completed = riderOrders.filter(order => order.status === "Delivered" &&
-        order.deliveredAt && localDateKey(new Date(order.deliveredAt)) === today);
-      const active = riderOrders.filter(order => order.status !== "Delivered");
-      const earnings = completed.reduce((sum, order) => sum + order.fee, 0);
-      const gpsStatus = document.getElementById("rider-gps-status");
-      try {
-        loadRiderDailyStats();
-        document.getElementById("rider-distance").textContent = riderDailyStats.distanceKm.toFixed(2);
-      } catch (error) {
-        gpsStatus.textContent = error.message;
+      const list = document.getElementById("rider-order-list");
+      document.getElementById("rider-order-status").textContent = "";
+      if (!riderOrders.length) {
+        list.innerHTML = '<p class="rider-history-empty">No orders are currently available for your account.</p>';
+        return;
       }
-      document.getElementById("rider-earnings").textContent = money(earnings);
-      const earningsMeter = document.getElementById("rider-earnings-progress");
-      earningsMeter.max = riderDailyStats.target;
-      earningsMeter.value = Math.min(earnings, riderDailyStats.target);
-      document.getElementById("rider-daily-target").value = riderDailyStats.target;
-      document.getElementById("rider-meter-caption").textContent =
-        `${money(earnings)} of ${money(riderDailyStats.target)} target`;
-      document.getElementById("rider-active-count").textContent = active.length;
-      document.getElementById("rider-completed-count").textContent = completed.length;
-      document.getElementById("rider-order-list").innerHTML = riderOrders.map(order => {
-        const action = {
-          Assigned: "Accept order",
-          Accepted: "Mark picked up",
-          "Picked up": "Mark delivered"
-        }[order.status];
-        const statusClass = order.status === "Delivered" ? " delivered" : "";
-        const earningLabel = order.status === "Delivered" ? "Earned" : "Delivery fee";
-        const mapUrl = googleMapsSearchUrl(`${order.latitude},${order.longitude}`);
-        const actionControl = action
-          ? `<button class="rider-action" type="button" data-rider-order="${order.id}">${action}</button>`
-          : `<span class="rider-done">Completed ✓</span>`;
-        return `
-          <article class="rider-order-card">
-            <div class="rider-order-top"><span class="rider-order-id">ORDER ${order.id}</span><span class="rider-order-status${statusClass}">${order.status}</span></div>
-            <h3>${order.restaurant}</h3>
-            <div class="rider-pickup"><span>⌖ ${order.location}</span><a href="${mapUrl}" target="_blank" rel="noopener noreferrer" aria-label="Open ${order.restaurant} pickup location in a map">View map ↗</a></div>
-            <div class="rider-order-bottom"><span class="rider-order-earning">${earningLabel}: ₹${order.fee}</span>${actionControl}</div>
-          </article>`;
+      list.innerHTML = riderOrders.map(order => {
+        const id = String(order.id || "");
+        const restaurant = escapeHtml(riderOrderRestaurant(order));
+        const address = escapeHtml(riderOrderAddress(order));
+        const mapUrl = riderOrderMapUrl(order);
+        const assigned = order.rider_id === currentAccount?.id;
+        const statusClass = order.status === "DELIVERED" ? " delivered" : "";
+        const total = Number(order.total_paise);
+        const totalLabel = Number.isFinite(total) ? money(total / 100) : "—";
+        let action = "";
+        if (order.status === "READY_FOR_PICKUP" && !assigned) {
+          action = '<button class="rider-action" type="button" data-rider-accept="' + escapeHtml(id) + '">Accept order</button>';
+        } else if (assigned && order.status === "READY_FOR_PICKUP") {
+          action = '<button class="rider-action" type="button" data-rider-status-order="' + escapeHtml(id) + '" data-rider-status="OUT_FOR_DELIVERY">Mark picked up</button>';
+        } else if (assigned && order.status === "OUT_FOR_DELIVERY") {
+          action = '<button class="rider-action" type="button" data-rider-status-order="' + escapeHtml(id) + '" data-rider-status="DELIVERED">Mark delivered</button>';
+        }
+        const mapLink = mapUrl ? '<a href="' + escapeHtml(mapUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="Open delivery location in a map">View map ↗</a>' : "";
+        return '<article class="rider-order-card">' +
+          '<div class="rider-order-top"><span class="rider-order-id">ORDER ' + escapeHtml(id) + '</span><span class="rider-order-status' + statusClass + '">' + escapeHtml(riderOrderStatusLabel(order.status)) + '</span></div>' +
+          '<h3>' + restaurant + '</h3>' +
+          '<div class="rider-pickup"><span>⌖ ' + address + '</span>' + mapLink + '</div>' +
+          '<div class="rider-order-bottom"><span class="rider-order-earning">Order total: ' + totalLabel + '</span>' + action + '</div>' +
+          '</article>';
       }).join("");
     }
 
-    function setRiderOnlineState(isOnline) {
-      const toggle = document.getElementById("rider-online-toggle");
-      toggle.classList.toggle("online", isOnline);
-      toggle.setAttribute("aria-checked", String(isOnline));
-      document.getElementById("rider-online-label").textContent = isOnline ? "Online" : "Offline";
-    }
-
-    function stopRiderGpsTracking(statusMessage) {
-      if (riderGpsWatchId !== null) {
-        navigator.geolocation.clearWatch(riderGpsWatchId);
-        riderGpsWatchId = null;
+    async function loadRiderOrders() {
+      if (!currentAccount || currentAccount.role !== "rider") {
+        riderOrders = [];
+        renderRiderDashboard();
+        return;
       }
-      riderLastGpsFix = null;
-      setRiderOnlineState(false);
-      if (statusMessage) document.getElementById("rider-gps-status").textContent = statusMessage;
-    }
-
-    function handleRiderGpsPosition(position) {
-      if (riderGpsWatchId === null) return;
-      const status = document.getElementById("rider-gps-status");
       try {
-        loadRiderDailyStats();
+        const result = await authApiRequest("/api/rider/orders");
+        riderOrders = Array.isArray(result.orders) ? result.orders : [];
+        renderRiderDashboard();
       } catch (error) {
-        stopRiderGpsTracking(error.message);
+        riderOrders = [];
+        renderRiderDashboard();
+        document.getElementById("rider-order-status").textContent = error.message || "Could not load rider orders.";
+        console.error("Rider orders could not be loaded.", error);
+      }
+    }
+
+    function renderRestaurantDashboard() {
+      const list = document.getElementById("restaurant-order-list");
+      document.getElementById("restaurant-order-status").textContent = "";
+      if (!restaurantOrders.length) {
+        list.innerHTML = '<p class="rider-history-empty">No restaurant orders are currently available.</p>';
         return;
       }
-      document.getElementById("rider-distance").textContent = riderDailyStats.distanceKm.toFixed(2);
-      const fix = {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        timestamp: position.timestamp
-      };
-      if (!Number.isFinite(fix.latitude) || !Number.isFinite(fix.longitude) ||
-          !Number.isFinite(fix.accuracy) || !Number.isFinite(fix.timestamp)) {
-        status.textContent = "GPS returned an invalid location fix. Waiting for a valid fix.";
-        return;
-      }
-      if (fix.accuracy > 50) {
-        status.textContent = `GPS accuracy is too low (${Math.round(fix.accuracy)} m). Waiting for a clearer fix.`;
-        return;
-      }
-      if (riderLastGpsFix) {
-        const elapsedSeconds = (fix.timestamp - riderLastGpsFix.timestamp) / 1000;
-        const segmentMeters = haversineDistanceMeters(riderLastGpsFix, fix);
-        if (elapsedSeconds > 0 && segmentMeters / elapsedSeconds > 45) {
-          riderLastGpsFix = fix;
-          status.textContent = "An implausible GPS jump was ignored. Tracking continues from the latest fix.";
-          return;
+      list.innerHTML = restaurantOrders.map(order => {
+        const id = String(order.id || "");
+        const customer = escapeHtml(order.customer_name || "Customer");
+        const address = escapeHtml(riderOrderAddress(order));
+        const items = Array.isArray(order.items)
+          ? order.items.map(item => escapeHtml(item.name) + " × " + escapeHtml(item.quantity)).join(", ")
+          : "Item details unavailable";
+        const total = Number(order.total_paise);
+        const totalLabel = Number.isFinite(total) ? money(total / 100) : "—";
+        const statusClass = order.status === "DELIVERED" ? " delivered" : "";
+        let action = "";
+        if (order.status === "PLACED") {
+          action = '<button class="rider-action" type="button" data-restaurant-status-order="' + escapeHtml(id) + '" data-restaurant-status="PREPARING">Start preparing</button>';
+        } else if (order.status === "PREPARING") {
+          action = '<button class="rider-action" type="button" data-restaurant-status-order="' + escapeHtml(id) + '" data-restaurant-status="READY_FOR_PICKUP">Mark ready for pickup</button>';
         }
-        if (segmentMeters >= 4) {
-          riderDailyStats.distanceKm += segmentMeters / 1000;
-          try {
-            saveRiderDailyStats();
-          } catch (error) {
-            riderDailyStats.distanceKm -= segmentMeters / 1000;
-            stopRiderGpsTracking(error.message);
-            return;
-          }
-        }
-      }
-      riderLastGpsFix = fix;
-      document.getElementById("rider-distance").textContent = riderDailyStats.distanceKm.toFixed(2);
-      status.textContent = `GPS tracking is on · accuracy ±${Math.round(fix.accuracy)} m`;
+        return '<article class="rider-order-card">' +
+          '<div class="rider-order-top"><span class="rider-order-id">ORDER ' + escapeHtml(id) + '</span><span class="rider-order-status' + statusClass + '">' + escapeHtml(riderOrderStatusLabel(order.status)) + '</span></div>' +
+          '<h3>' + customer + '</h3>' +
+          '<p class="rider-pickup">' + items + '</p>' +
+          '<div class="rider-pickup"><span>⌖ ' + address + '</span></div>' +
+          '<div class="rider-order-bottom"><span class="rider-order-earning">Order total: ' + totalLabel + '</span>' + action + '</div>' +
+          '</article>';
+      }).join("");
     }
 
-    function startRiderGpsTracking() {
-      const status = document.getElementById("rider-gps-status");
-      if (!currentAccount || currentAccount.role !== "rider") return;
-      if (!navigator.geolocation) {
-        status.textContent = "GPS is unavailable in this browser. Distance tracking cannot start.";
+    async function loadRestaurantOrders() {
+      if (!currentAccount || currentAccount.role !== "restaurant") {
+        restaurantOrders = [];
+        renderRestaurantDashboard();
         return;
       }
-      if (riderGpsWatchId !== null) return;
-      try {
-        loadRiderDailyStats();
-      } catch (error) {
-        status.textContent = error.message;
+      if (!currentAccount.restaurant_name) {
+        restaurantOrders = [];
+        renderRestaurantDashboard();
+        document.getElementById("restaurant-order-status").textContent = "Your restaurant account has no restaurant name. Please contact support.";
         return;
       }
-      status.textContent = "Requesting GPS permission…";
       try {
-        riderGpsWatchId = navigator.geolocation.watchPosition(handleRiderGpsPosition, error => {
-          const message = error.code === error.PERMISSION_DENIED
-            ? "GPS permission was denied. Allow location access in browser settings, then try again."
-            : error.code === error.POSITION_UNAVAILABLE
-              ? "GPS location is temporarily unavailable. Tracking will keep trying."
-              : "GPS is taking too long to respond. Tracking will keep trying.";
-          if (error.code === error.PERMISSION_DENIED) stopRiderGpsTracking(message);
-          else document.getElementById("rider-gps-status").textContent = message;
-        }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-        setRiderOnlineState(true);
+        const result = await authApiRequest("/api/restaurant/orders");
+        restaurantOrders = Array.isArray(result.orders) ? result.orders : [];
+        renderRestaurantDashboard();
       } catch (error) {
-        stopRiderGpsTracking("Could not start GPS. Check this device’s location settings and try again.");
-        console.error("Rider GPS could not start.", error);
+        restaurantOrders = [];
+        renderRestaurantDashboard();
+        document.getElementById("restaurant-order-status").textContent = error.message || "Could not load restaurant orders.";
+        console.error("Restaurant orders could not be loaded.", error);
       }
     }
 
-    async function authApiRequest(path, body) {
+    async function authApiRequest(path, body, method) {
       let response;
       try {
         response = await fetch(path, {
-          method: body === undefined ? "GET" : "POST",
+          method: method || (body === undefined ? "GET" : "POST"),
           credentials: "same-origin",
           headers: body === undefined ? {} : { "Content-Type": "application/json" },
           body: body === undefined ? undefined : JSON.stringify(body)
@@ -1306,28 +926,39 @@
       return /^\+[1-9]\d{1,14}$/.test(phone);
     }
 
-    function setAccountSession(account) {
-      if (!currentAccount || currentAccount.role !== account.role || currentAccount.email !== account.email) {
-        currentRiderView = "home";
+    async function setAccountSession() {
+      try {
+        const result = await authApiRequest("/api/me");
+        if (!result.user) throw new Error("Please log in to continue.");
+        currentAccount = result.user;
+        activeRole = currentAccount.role;
+        renderAccount();
+        if (currentAccount.role === "rider") await loadRiderOrders();
+        if (currentAccount.role === "restaurant") await loadRestaurantOrders();
+      } catch (error) {
+        currentAccount = null;
+        riderOrders = [];
+        restaurantOrders = [];
+        renderAccount();
+        throw error;
       }
-      currentAccount = account;
-      activeRole = account.role;
-      renderAccount();
     }
 
     function updateAuthRoleCopy() {
       const isRider = activeRole === "rider";
+      const isRestaurant = activeRole === "restaurant";
       const isRegistering = !document.getElementById("register-form").hidden;
+      const roleName = isRestaurant ? "restaurant" : isRider ? "delivery rider" : "customer";
       document.getElementById("account-title").textContent = isRegistering
-        ? isRider ? "Create rider account" : "Create your account"
-        : isRider ? "Delivery rider access" : "Welcome to ACHAPOT";
+        ? "Create " + roleName + " account"
+        : isRestaurant ? "Restaurant access" : isRider ? "Delivery rider access" : "Welcome to ACHAPOT";
       document.getElementById("auth-description").textContent = isRegistering
-        ? isRider
-          ? "Create a delivery rider account to access your rider portal."
-          : "Create an account to get started. Customer sign-up requires email verification."
-        : isRider
-          ? "Log in to access your rider portal."
-          : "Log in to order from ACHAPOT.";
+        ? "Create a " + roleName + " account. Email verification is required for every account type."
+        : isRestaurant ? "Log in to access your restaurant dashboard." : isRider ? "Log in to access your rider portal." : "Log in to order from ACHAPOT.";
+      const restaurantField = document.getElementById("restaurant-name-field");
+      const restaurantInput = document.getElementById("restaurant-name");
+      restaurantField.hidden = !isRegistering || !isRestaurant;
+      restaurantInput.required = isRegistering && isRestaurant;
       document.querySelectorAll(".auth-role-tab").forEach(tab => {
         const selected = tab.dataset.accountRole === activeRole;
         tab.classList.toggle("active", selected);
@@ -1341,115 +972,51 @@
       const cartButton = document.getElementById("open-cart");
       const customerMain = document.getElementById("customer-main");
       const riderMain = document.getElementById("rider-main");
+      const restaurantMain = document.getElementById("restaurant-main");
       const authPanel = document.getElementById("auth-panel");
       const accountPanel = document.getElementById("account-panel");
-      const customerProfileFields = document.getElementById("customer-profile-fields");
-      const customerPaymentFields = document.getElementById("customer-payment-fields");
-      const riderProfileFields = document.getElementById("rider-profile-fields");
-      const saveCustomerProfile = document.getElementById("save-customer-profile");
-      const customerSaveStatus = document.getElementById("customer-save-status");
+      const hasAccount = Boolean(currentAccount);
+      const isRider = currentAccount?.role === "rider";
+      const isCustomer = currentAccount?.role === "customer";
+      const isRestaurant = currentAccount?.role === "restaurant";
       closeAccountMenu();
-      if (currentAccount) {
-        const isRider = currentAccount.role === "rider";
-        button.removeAttribute("aria-haspopup");
-        document.querySelector(".account-menu-caret").hidden = false;
-        cartButton.hidden = isRider;
-        document.getElementById("rider-online-toggle").hidden = !isRider;
-        document.getElementById("choose-location").hidden = isRider;
-        document.getElementById("rider-zone-control").hidden = !isRider;
-        document.getElementById("rider-bottom-nav").hidden = !isRider;
-        if (isRider) setRiderView(currentRiderView, false);
-        else {
-          currentRiderView = "home";
-          setRiderView("home", false);
-        }
-        if (!isRider) stopRiderGpsTracking("Offline. Switch Online to enable GPS on this rider device.");
-        const isDemoCustomer = !isRider && currentAccount.isDemo;
-        customerMain.hidden = isRider;
-        riderMain.hidden = !isRider;
-        customerProfileFields.hidden = !isDemoCustomer;
-        customerPaymentFields.hidden = !isDemoCustomer;
-        saveCustomerProfile.hidden = !isDemoCustomer;
-        customerSaveStatus.hidden = !isDemoCustomer;
-        riderProfileFields.hidden = !isRider;
-        document.getElementById("close-account-modal").hidden = false;
-        const profile = currentAccount.profile || {};
-        const firstName = profile.firstName || "";
-        const lastName = profile.lastName || "";
-        const profileName = [firstName, lastName].filter(Boolean).join(" ");
-        document.getElementById("customer-first-name").value = firstName;
-        document.getElementById("customer-last-name").value = lastName;
-        document.getElementById("customer-date-of-birth").value = profile.dateOfBirth || "";
-        const paymentDetails = profile.paymentDetails || {};
-        document.getElementById("customer-bank-account").value = paymentDetails.bankAccountNumber || "";
-        document.getElementById("customer-ifsc").value = paymentDetails.ifscCode || "";
-        document.getElementById("customer-upi").value = paymentDetails.upiId || "";
-        customerSaveStatus.textContent = profile.saved
-          ? "Saved for this page session only. Cleared when you log out or reload."
-          : "Changes are not saved yet.";
-        document.getElementById("account-button-label").textContent = `Hi, ${firstName || currentAccount.name.split(" ")[0]}`;
-        const accountAvatar = document.getElementById("account-avatar");
-        accountAvatar.hidden = isRider || !currentAccount.isDemo || !currentAccount.profilePictureUrl;
-        if (currentAccount.profilePictureUrl) accountAvatar.src = currentAccount.profilePictureUrl;
-        else accountAvatar.removeAttribute("src");
-        const profilePicturePreview = document.getElementById("profile-picture-preview");
-        profilePicturePreview.hidden = isRider || !currentAccount.isDemo || !currentAccount.profilePictureUrl;
-        if (currentAccount.profilePictureUrl) profilePicturePreview.src = currentAccount.profilePictureUrl;
-        else profilePicturePreview.removeAttribute("src");
-        document.getElementById("upload-profile-picture").setAttribute("aria-label", currentAccount.profilePictureUrl ? "Change profile picture" : "Add profile picture");
-        document.getElementById("upload-profile-picture").title = currentAccount.profilePictureUrl ? "Change profile picture" : "Add profile picture";
+      button.removeAttribute("aria-haspopup");
+      document.querySelector(".account-menu-caret").hidden = !hasAccount;
+      cartButton.hidden = !isCustomer;
+      document.getElementById("choose-location").hidden = !isCustomer;
+      customerMain.hidden = !isCustomer;
+      riderMain.hidden = !isRider;
+      restaurantMain.hidden = !isRestaurant;
+      document.getElementById("account-menu-name").textContent = "";
+      document.getElementById("account-menu-role").textContent = "";
+      document.getElementById("account-menu-email").textContent = "";
+      document.getElementById("account-menu-phone").textContent = "";
+      if (hasAccount) {
+        const roleLabel = isRider ? "Delivery rider account" : isCustomer ? "Customer account" : isRestaurant ? "Restaurant account" : "ACHAPOT account";
         authPanel.hidden = true;
         accountPanel.hidden = false;
-        document.getElementById("account-greeting").textContent = `Hello, ${profileName || currentAccount.name}`;
-        document.getElementById("account-role").textContent = isRider ? "Delivery rider account" : "Customer account";
-        if (currentAccount.isDemo) {
-          document.getElementById("account-role").textContent = isRider ? "Demo delivery rider" : "Demo customer";
-          document.getElementById("account-session-note").textContent = "Demo access lasts until you reload this page. No account was created.";
-        } else {
-          document.getElementById("account-session-note").textContent = "You’re signed in on this browser.";
-        }
+        document.getElementById("close-account-modal").hidden = false;
+        document.getElementById("account-button-label").textContent = "Hi, " + currentAccount.name.split(" ")[0];
+        document.getElementById("account-greeting").textContent = "Hello, " + currentAccount.name;
+        document.getElementById("account-role").textContent = roleLabel + (isRestaurant && currentAccount.restaurant_name ? ": " + currentAccount.restaurant_name : "");
+        document.getElementById("account-session-note").textContent = "You’re signed in on this browser.";
         document.getElementById("account-email").textContent = currentAccount.email;
         document.getElementById("account-phone").textContent = currentAccount.phone || "No phone number on file";
-        document.getElementById("account-menu-name").textContent = profileName || currentAccount.name;
-        document.getElementById("account-menu-role").textContent = document.getElementById("account-role").textContent;
+        document.getElementById("account-menu-name").textContent = currentAccount.name;
+        document.getElementById("account-menu-role").textContent = roleLabel;
         document.getElementById("account-menu-email").textContent = currentAccount.email;
         document.getElementById("account-menu-phone").textContent = currentAccount.phone || "No phone number on file";
-        document.getElementById("name").value = profileName || currentAccount.name;
+        document.getElementById("name").value = currentAccount.name;
         document.getElementById("checkout-form").elements.phone.value = currentAccount.phone || "";
-        document.getElementById("rider-welcome").textContent = `Welcome back, ${currentAccount.name}. Your assigned orders are below.`;
+        document.getElementById("rider-welcome").textContent = isRider ? "Welcome back, " + currentAccount.name + ". Your orders are below." : "Your delivery dashboard is ready.";
+        document.getElementById("restaurant-welcome").textContent = isRestaurant ? (currentAccount.restaurant_name || "Restaurant") + " · Welcome back, " + currentAccount.name + "." : "Your restaurant dashboard is ready.";
         if (isRider) renderRiderDashboard();
+        if (isRestaurant) renderRestaurantDashboard();
       } else {
         button.setAttribute("aria-haspopup", "dialog");
-        document.querySelector(".account-menu-caret").hidden = true;
-        document.getElementById("account-menu-name").textContent = "";
-        document.getElementById("account-menu-role").textContent = "";
-        document.getElementById("account-menu-email").textContent = "";
-        document.getElementById("account-menu-phone").textContent = "";
-        cartButton.hidden = false;
-        stopRiderGpsTracking("Offline. Switch Online to enable GPS on this rider device.");
-        document.getElementById("rider-online-toggle").hidden = true;
-        document.getElementById("choose-location").hidden = false;
-        document.getElementById("rider-zone-control").hidden = true;
-        document.getElementById("rider-bottom-nav").hidden = true;
-        currentRiderView = "home";
-        setRiderView("home", false);
-        customerMain.hidden = true;
-        riderMain.hidden = true;
-        customerProfileFields.hidden = true;
-        customerPaymentFields.hidden = true;
-        saveCustomerProfile.hidden = true;
-        customerSaveStatus.hidden = true;
-        riderProfileFields.hidden = true;
+        cartButton.hidden = true;
         document.getElementById("close-account-modal").hidden = true;
         document.getElementById("account-button-label").textContent = "Sign in / Register";
-        const accountAvatar = document.getElementById("account-avatar");
-        accountAvatar.hidden = true;
-        accountAvatar.removeAttribute("src");
-        const profilePicturePreview = document.getElementById("profile-picture-preview");
-        profilePicturePreview.hidden = true;
-        profilePicturePreview.removeAttribute("src");
-        document.getElementById("upload-profile-picture").setAttribute("aria-label", "Add profile picture");
-        document.getElementById("upload-profile-picture").title = "Add profile picture";
         authPanel.hidden = false;
         accountPanel.hidden = true;
       }
@@ -1488,18 +1055,18 @@
       updateSignupActions();
     }
 
-    async function requestSignupEmailOtp(email, phone) {
+    async function requestSignupEmailOtp(email, phone, role) {
       const sendButton = document.getElementById("send-signup-otp");
       sendButton.disabled = true;
       try {
         const result = await authApiRequest("/api/otp/request", {
-          role: "customer",
+          role,
           purpose: "signup",
           email,
           phone
         });
         const form = document.getElementById("register-form");
-        const stillMatches = activeRole === "customer" &&
+        const stillMatches = activeRole === role &&
           form.elements.email.value.trim().toLowerCase() === email &&
           form.elements.phone.value.trim() === phone &&
           document.getElementById("account-modal").classList.contains("open");
@@ -1528,17 +1095,9 @@
     function closeAccountModal() {
       if (!currentAccount) return;
       resetSignupOtpFlow();
-      document.querySelectorAll("#rider-profile-fields input").forEach(input => {
-        input.value = "";
-      });
-      document.querySelectorAll("#customer-payment-fields input").forEach(input => {
-        input.value = "";
-      });
-      document.getElementById("profile-picture-input").value = "";
       document.querySelectorAll("#login-form input[type='password'], #register-form input[type='password']").forEach(input => {
         input.value = "";
       });
-      document.getElementById("rider-verification-message").textContent = "";
       document.getElementById("account-modal").classList.remove("open");
     }
 
@@ -1590,6 +1149,28 @@
             <div class="food-bottom"><span class="price">${money(dish.price)}</span><button class="add-button" type="button" data-add="${dish.id}" aria-label="Add ${dish.name} to your order">+</button></div>
           </div>
         </article>`).join("") : `<div class="empty-results">No dishes found. Try another search or category.</div>`;
+    }
+
+    function cartRestaurantName() {
+      const first = cart.keys().next();
+      if (first.done) return "";
+      return dishes.find(dish => dish.id === first.value)?.restaurantName || "";
+    }
+
+    function addDishToCart(id, statusElement) {
+      const dish = dishes.find(item => item.id === id);
+      if (!dish) return false;
+      const currentRestaurant = cartRestaurantName();
+      const status = statusElement || document.getElementById("cart-status");
+      if (currentRestaurant && currentRestaurant !== dish.restaurantName) {
+        status.textContent = "Your cart already contains items from " + currentRestaurant + ". Clear the cart before adding items from " + dish.restaurantName + ".";
+        return false;
+      }
+      cart.set(id, (cart.get(id) || 0) + 1);
+      document.getElementById("cart-status").textContent = "";
+      if (statusElement) statusElement.textContent = "";
+      renderCart();
+      return true;
     }
 
     function renderCart() {
@@ -1735,9 +1316,8 @@
       const addButton = event.target.closest("[data-add]");
       if (!addButton) return;
       const id = Number(addButton.dataset.add);
-      cart.set(id, (cart.get(id) || 0) + 1);
-      renderCart();
-      if (window.matchMedia("(max-width: 760px)").matches) openCart();
+      const added = addDishToCart(id);
+      if (added && window.matchMedia("(max-width: 760px)").matches) openCart();
     });
     document.getElementById("close-restaurant-modal").addEventListener("click", closeRestaurantDetails);
     document.getElementById("restaurant-menu-list").addEventListener("click", event => {
@@ -1748,9 +1328,8 @@
         console.error("Could not add an unavailable restaurant menu item to the order.");
         return;
       }
-      cart.set(dish.id, (cart.get(dish.id) || 0) + 1);
-      renderCart();
-      document.getElementById("restaurant-menu-status").textContent = `${dish.name} added to your order.`;
+      const added = addDishToCart(dish.id, document.getElementById("restaurant-menu-status"));
+      if (added) document.getElementById("restaurant-menu-status").textContent = `${dish.name} added to your order.`;
     });
     document.getElementById("restaurant-modal").addEventListener("click", event => {
       if (event.target.id === "restaurant-modal") closeRestaurantDetails();
@@ -1758,87 +1337,48 @@
     document.getElementById("restaurant-modal").addEventListener("keydown", event => {
       if (event.key === "Escape") closeRestaurantDetails();
     });
-    document.getElementById("rider-order-list").addEventListener("click", event => {
-      const button = event.target.closest("[data-rider-order]");
-      if (!button) return;
-      const order = riderOrders.find(item => item.id === button.dataset.riderOrder);
-      if (!order) return;
-      const nextStatus = {
-        Assigned: "Accepted",
-        Accepted: "Picked up",
-        "Picked up": "Delivered"
-      }[order.status];
-      if (!nextStatus) return;
-      order.status = nextStatus;
-      if (nextStatus === "Delivered") {
-        order.deliveredAt = new Date().toISOString();
-        order.tip = 0;
-      }
-      renderRiderDashboard();
-    });
-    document.getElementById("rider-online-toggle").addEventListener("click", event => {
-      const isOnline = event.currentTarget.getAttribute("aria-checked") === "true";
-      if (isOnline) {
-        stopRiderGpsTracking("You’re offline. GPS tracking is off; today’s distance is saved on this device.");
-      } else {
-        startRiderGpsTracking();
-      }
-    });
-    document.getElementById("rider-bottom-nav").addEventListener("click", event => {
-      const button = event.target.closest("[data-rider-view]");
-      if (button) setRiderView(button.dataset.riderView);
-    });
-    document.getElementById("rider-shift-list").addEventListener("click", event => {
-      const button = event.target.closest("[data-rider-shift]");
-      if (!button) return;
-      const shiftKey = button.dataset.riderShift;
-      const status = document.getElementById("rider-shift-status");
+    document.getElementById("rider-order-list").addEventListener("click", async event => {
+      const acceptButton = event.target.closest("[data-rider-accept]");
+      const statusButton = event.target.closest("[data-rider-status-order]");
+      if (!acceptButton && !statusButton) return;
+      const button = acceptButton || statusButton;
+      const status = document.getElementById("rider-order-status");
+      button.disabled = true;
+      status.textContent = "";
       try {
-        loadBookedRiderShifts();
-        if (!getAvailableRiderShifts().some(shift => shift.key === shiftKey)) {
-          status.textContent = "That shift is no longer available. Choose another time.";
-          renderRiderShifts();
-          return;
+        if (acceptButton) {
+          await authApiRequest("/api/rider/orders/" + encodeURIComponent(acceptButton.dataset.riderAccept) + "/accept", {});
+        } else {
+          await authApiRequest(
+            "/api/orders/" + encodeURIComponent(statusButton.dataset.riderStatusOrder) + "/status",
+            { status: statusButton.dataset.riderStatus },
+            "PATCH"
+          );
         }
-        const wasBooked = bookedRiderShiftKeys.includes(shiftKey);
-        bookedRiderShiftKeys = wasBooked
-          ? bookedRiderShiftKeys.filter(key => key !== shiftKey)
-          : [...bookedRiderShiftKeys, shiftKey];
-        saveBookedRiderShifts();
-        renderRiderShifts();
-        status.textContent = wasBooked
-          ? "Shift booking removed on this device."
-          : "Shift booked on this device.";
+        await loadRiderOrders();
       } catch (error) {
-        status.textContent = error.message;
+        status.textContent = error.message || "The order could not be updated.";
+      } finally {
+        if (button.isConnected) button.disabled = false;
       }
     });
-    document.getElementById("rider-daily-target").addEventListener("change", event => {
-      const targetInput = event.currentTarget;
-      const target = Number(targetInput.value);
-      const status = document.getElementById("rider-gps-status");
-      if (!Number.isInteger(target) || target < 1 || target > 100000) {
-        targetInput.value = riderDailyStats.target;
-        status.textContent = "Enter a daily target from ₹1 to ₹100,000.";
-        return;
-      }
+    document.getElementById("restaurant-order-list").addEventListener("click", async event => {
+      const button = event.target.closest("[data-restaurant-status-order]");
+      if (!button) return;
+      const status = document.getElementById("restaurant-order-status");
+      button.disabled = true;
+      status.textContent = "";
       try {
-        loadRiderDailyStats();
-        const previousTarget = riderDailyStats.target;
-        riderDailyStats.target = target;
-        try {
-          saveRiderDailyStats();
-        } catch (error) {
-          riderDailyStats.target = previousTarget;
-          throw error;
-        }
-        document.getElementById("rider-earnings-progress").max = target;
-        document.getElementById("rider-meter-caption").textContent =
-          `${document.getElementById("rider-earnings").textContent} of ${money(target)} target`;
-        status.textContent = "Daily earnings target saved on this device.";
+        await authApiRequest(
+          "/api/orders/" + encodeURIComponent(button.dataset.restaurantStatusOrder) + "/status",
+          { status: button.dataset.restaurantStatus },
+          "PATCH"
+        );
+        await loadRestaurantOrders();
       } catch (error) {
-        targetInput.value = riderDailyStats.target;
-        status.textContent = error.message;
+        status.textContent = error.message || "The order could not be updated.";
+      } finally {
+        if (button.isConnected) button.disabled = false;
       }
     });
     document.getElementById("cart-items").addEventListener("click", event => {
@@ -1855,6 +1395,7 @@
     document.getElementById("close-cart").addEventListener("click", () => closeCart());
     document.getElementById("cancel-order").addEventListener("click", () => {
       cart.clear();
+      document.getElementById("cart-status").textContent = "";
       renderCart();
     });
     document.getElementById("cart-backdrop").addEventListener("click", () => closeCart());
@@ -2022,69 +1563,6 @@
         document.getElementById("account-button").focus();
       }
     });
-    const markCustomerProfileUnsaved = () => {
-      if (!currentAccount?.isDemo || currentAccount.role !== "customer") return;
-      document.getElementById("customer-save-status").textContent = "Changes are not saved yet.";
-    };
-    document.getElementById("customer-profile-fields").addEventListener("input", markCustomerProfileUnsaved);
-    document.getElementById("customer-payment-fields").addEventListener("input", markCustomerProfileUnsaved);
-    document.getElementById("save-customer-profile").addEventListener("click", () => {
-      if (!currentAccount?.isDemo || currentAccount.role !== "customer") return;
-      const profile = currentAccount.profile || (currentAccount.profile = {});
-      profile.firstName = document.getElementById("customer-first-name").value.trim();
-      profile.lastName = document.getElementById("customer-last-name").value.trim();
-      profile.dateOfBirth = document.getElementById("customer-date-of-birth").value.trim();
-      profile.paymentDetails = {
-        bankAccountNumber: document.getElementById("customer-bank-account").value.trim(),
-        ifscCode: document.getElementById("customer-ifsc").value.trim(),
-        upiId: document.getElementById("customer-upi").value.trim()
-      };
-      profile.saved = true;
-      const profileName = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
-      document.getElementById("account-greeting").textContent = `Hello, ${profileName || currentAccount.name}`;
-      document.getElementById("account-button-label").textContent = `Hi, ${profile.firstName || currentAccount.name.split(" ")[0]}`;
-      document.getElementById("customer-save-status").textContent = "Saved for this page session only. Cleared when you log out or reload.";
-    });
-    document.getElementById("upload-profile-picture").addEventListener("click", () => {
-      document.getElementById("profile-picture-input").click();
-    });
-    document.getElementById("profile-picture-input").addEventListener("change", event => {
-      const file = event.currentTarget.files[0];
-      if (!file) return;
-      const status = document.getElementById("profile-picture-status");
-      if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
-        status.textContent = !file.type.startsWith("image/")
-          ? "Choose an image file."
-          : "Choose an image smaller than 5 MB.";
-        event.currentTarget.value = "";
-        return;
-      }
-      if (!currentAccount?.isDemo || currentAccount.role !== "customer") return;
-      if (currentAccount.profilePictureUrl) URL.revokeObjectURL(currentAccount.profilePictureUrl);
-      currentAccount.profilePictureUrl = URL.createObjectURL(file);
-      document.getElementById("account-avatar").src = currentAccount.profilePictureUrl;
-      document.getElementById("account-avatar").hidden = false;
-      const profilePicturePreview = document.getElementById("profile-picture-preview");
-      profilePicturePreview.src = currentAccount.profilePictureUrl;
-      profilePicturePreview.hidden = false;
-      document.getElementById("upload-profile-picture").setAttribute("aria-label", "Change profile picture");
-      document.getElementById("upload-profile-picture").title = "Change profile picture";
-      status.textContent = "Profile picture selected for this session.";
-      event.currentTarget.value = "";
-    });
-    document.getElementById("rider-verify-button").addEventListener("click", () => {
-      const details = {
-        "Aadhaar": /^\d{12}$/.test(document.getElementById("rider-aadhaar").value.trim()),
-        "PAN": /^[A-Z]{5}\d{4}[A-Z]$/i.test(document.getElementById("rider-pan").value.trim()),
-        "vehicle number": document.getElementById("rider-vehicle").value.trim().length > 0,
-        "bank account number": /^\d{9,18}$/.test(document.getElementById("rider-bank-account").value.trim()),
-        "IFSC code": /^[A-Z]{4}0[A-Z0-9]{6}$/i.test(document.getElementById("rider-ifsc").value.trim())
-      };
-      const invalidDetails = Object.entries(details).filter(([, isValid]) => !isValid).map(([label]) => label);
-      document.getElementById("rider-verification-message").textContent = invalidDetails.length
-        ? `Check these fields: ${invalidDetails.join(", ")}.`
-        : "All fields pass basic format checks. Official identity and bank verification isn’t connected in this demo.";
-    });
     document.getElementById("close-account-modal").addEventListener("click", closeAccountModal);
     document.getElementById("account-modal").addEventListener("click", event => {
       if (event.target.id === "account-modal" && currentAccount) closeAccountModal();
@@ -2096,19 +1574,6 @@
       activeRole = button.dataset.accountRole;
       updateAuthRoleCopy();
       showAuthMessage("");
-    });
-    document.querySelector(".demo-access").addEventListener("click", event => {
-      const button = event.target.closest("[data-demo-role]");
-      if (!button) return;
-      const role = button.dataset.demoRole;
-      if (role !== "customer" && role !== "rider") return;
-      const demoAccount = role === "rider"
-        ? { name: "Demo Rider", email: "demo.rider@achapot.test", phone: "+919999000002", role, isDemo: true }
-        : { name: "Demo Customer", email: "demo.customer@achapot.test", phone: "+919999000001", role, isDemo: true, profile: {} };
-      currentAccount = demoAccount;
-      activeRole = role;
-      renderAccount();
-      closeAccountModal();
     });
     document.getElementById("auth-panel").addEventListener("click", event => {
       const button = event.target.closest("[data-auth-mode]");
@@ -2135,7 +1600,7 @@
       }
     });
     document.getElementById("send-signup-otp").addEventListener("click", async () => {
-      if (activeRole !== "customer") return;
+      if (document.getElementById("register-form").hidden) return;
       const form = document.getElementById("register-form");
       const emailInput = form.elements.email;
       const email = emailInput.value.trim().toLowerCase();
@@ -2146,8 +1611,13 @@
         form.elements.phone.focus();
         return;
       }
+      if (activeRole === "restaurant" && !form.elements.restaurantName.value) {
+        showAuthMessage("Choose Mellow or Laziz Pizza before requesting a verification code.");
+        form.elements.restaurantName.focus();
+        return;
+      }
       try {
-        await requestSignupEmailOtp(email, phone);
+        await requestSignupEmailOtp(email, phone, activeRole);
       } catch (error) {
         console.error("Email verification code request failed.", error);
         showAuthMessage(error.message || "We couldn't send the verification code.");
@@ -2162,6 +1632,7 @@
       const email = String(data.get("email")).trim().toLowerCase();
       const phone = String(data.get("phone")).trim();
       const password = String(data.get("password"));
+      const restaurantName = String(data.get("restaurantName") || "").trim();
       if (!name) {
         showAuthMessage("Please enter your name.");
         return;
@@ -2170,30 +1641,34 @@
         showAuthMessage("Enter a phone number in E.164 format, such as +919876543210.");
         return;
       }
+      if (activeRole === "restaurant" && !["Mellow", "Laziz Pizza"].includes(restaurantName)) {
+        showAuthMessage("Choose Mellow or Laziz Pizza as your restaurant.");
+        form.elements.restaurantName.focus();
+        return;
+      }
       const submitButton = document.getElementById("register-submit");
       submitButton.disabled = true;
       try {
-        if (activeRole === "customer") {
-          if (!signupOtpChallengeId) {
-            showAuthMessage("Send an email verification code before creating your account.");
-            document.getElementById("send-signup-otp").focus();
-            return;
-          }
-          if (!signupOtpVerified) {
-            const code = document.getElementById("signup-otp-code").value.trim();
-            await authApiRequest("/api/otp/verify", { challengeId: signupOtpChallengeId, code });
-            signupOtpVerified = true;
-          }
+        if (!signupOtpChallengeId) {
+          showAuthMessage("Send an email verification code before creating your account.");
+          document.getElementById("send-signup-otp").focus();
+          return;
         }
-        const result = await authApiRequest("/api/register", {
+        if (!signupOtpVerified) {
+          const code = document.getElementById("signup-otp-code").value.trim();
+          await authApiRequest("/api/otp/verify", { challengeId: signupOtpChallengeId, code });
+          signupOtpVerified = true;
+        }
+        await authApiRequest("/api/register", {
           name,
           email,
           phone,
           role: activeRole,
           password,
-          ...(activeRole === "customer" ? { otpChallengeId: signupOtpChallengeId } : {})
+          otpChallengeId: signupOtpChallengeId,
+          ...(activeRole === "restaurant" ? { restaurantName } : {})
         });
-        setAccountSession(result.user);
+        await setAccountSession();
         closeAccountModal();
       } catch (error) {
         console.error("Account registration failed.", error);
@@ -2211,35 +1686,29 @@
       const identifier = String(data.get("identifier")).trim();
       const password = String(data.get("password"));
       try {
-        const result = await authApiRequest("/api/login", { role: activeRole, identifier, password });
-        setAccountSession(result.user);
+        await authApiRequest("/api/login", { role: activeRole, identifier, password });
+        await setAccountSession();
         closeAccountModal();
       } catch (error) {
         console.error("Account login failed.", error);
         showAuthMessage(error.message || "We couldn't sign you in.");
       }
     });
-    document.getElementById("logout-button").addEventListener("click", () => {
-      const finishLogout = () => {
-        const loggedOutRole = currentAccount?.role || "customer";
+    document.getElementById("logout-button").addEventListener("click", async () => {
+      try {
+        await authApiRequest("/api/logout", {});
         closeAccountModal();
-        if (currentAccount?.profilePictureUrl) URL.revokeObjectURL(currentAccount.profilePictureUrl);
         currentAccount = null;
-        activeRole = loggedOutRole;
+        riderOrders = [];
+        restaurantOrders = [];
+        activeRole = "customer";
         renderAccount();
         document.querySelector('[data-auth-mode="login"]').click();
         document.getElementById("account-modal").classList.add("open");
-      };
-      if (currentAccount?.isDemo) {
-        finishLogout();
-        return;
+      } catch (error) {
+        console.error("Account logout failed.", error);
+        document.getElementById("account-session-note").textContent = error.message || "We couldn't sign you out. Please try again.";
       }
-      authApiRequest("/api/logout", {})
-        .then(finishLogout)
-        .catch(error => {
-          console.error("Account logout failed.", error);
-          document.getElementById("account-session-note").textContent = error.message || "We couldn't sign you out. Please try again.";
-        });
     });
     document.getElementById("checkout").addEventListener("click", () => {
       renderCheckoutDeliverySummary();
@@ -2278,6 +1747,8 @@
       status.hidden = false;
       status.textContent = "Saving your order and preparing UPI payment…";
       try {
+        const cartRestaurants = new Set([...cart.keys()].map(id => dishes.find(dish => dish.id === id)?.restaurantName).filter(Boolean));
+        if (cartRestaurants.size !== 1) throw new Error("Add items from only one restaurant before checkout.");
         const result = await authApiRequest("/api/orders", {
           name: String(formData.get("name")).trim(),
           phone: String(formData.get("phone")).trim(),
@@ -2303,6 +1774,7 @@
         document.getElementById("checkout-form-wrap").style.display = "none";
         document.getElementById("payment-state").style.display = "block";
         cart.clear();
+        document.getElementById("cart-status").textContent = "";
         renderCart();
       } catch (error) {
         console.error("Order or payment intent creation failed.", error);
@@ -2322,17 +1794,9 @@
 
     async function restoreAccountSession() {
       try {
-        const result = await authApiRequest("/api/me");
-        if (result.user) {
-          currentAccount = result.user;
-          activeRole = result.user.role;
-        }
+        await setAccountSession();
       } catch (error) {
-        console.error("Saved account session could not be restored.", error);
-        accountRestoreMessage = error.message || "The hosted sign-in service is unavailable.";
-      }
-      renderAccount();
-      if (!currentAccount) {
+        accountRestoreMessage = error.message || "The ACHAPOT sign-in service is unavailable.";
         showAuthMessage(accountRestoreMessage);
         document.getElementById("account-modal").classList.add("open");
       }

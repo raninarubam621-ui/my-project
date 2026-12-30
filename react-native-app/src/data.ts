@@ -1,4 +1,4 @@
-import type {DeliveryAddress, Dish, Restaurant, RiderOrder} from './types';
+import type {DeliveryAddress, Dish, Restaurant} from './types';
 
 export const restaurants: Restaurant[] = [
   {name: 'Luzmi Kitchen', type: 'Restaurant'},
@@ -124,49 +124,3 @@ export const emptyDeliveryAddress: DeliveryAddress = {
   landmark: '',
   instructions: '',
 };
-
-export function createInitialRiderOrders(): RiderOrder[] {
-  const now = new Date().toISOString();
-  return [
-    {
-      id: 'ACH-2083',
-      restaurant: 'Sakura Restaurant',
-      location: 'NH2, New Lambulane, Imphal East',
-      latitude: 24.8108758,
-      longitude: 93.9384031,
-      status: 'Assigned',
-      fee: 75,
-    },
-    {
-      id: 'ACH-2078',
-      restaurant: 'Laziz Pizza',
-      location: 'Tiddim Road, Tulihal, Imphal West',
-      latitude: 24.7930777,
-      longitude: 93.9279594,
-      status: 'Picked up',
-      fee: 90,
-    },
-    {
-      id: 'ACH-2071',
-      restaurant: 'KFC (Kentucky Fried Chicken)',
-      location: 'Loklaobung Bamon-Leikai Road, Babupara',
-      latitude: 24.7896188,
-      longitude: 93.9414075,
-      status: 'Delivered',
-      fee: 80,
-      tip: 0,
-      deliveredAt: now,
-    },
-    {
-      id: 'ACH-2068',
-      restaurant: 'D-Box Cafe',
-      location: 'NH102, Babupara, Imphal',
-      latitude: 24.7814051,
-      longitude: 93.9392532,
-      status: 'Delivered',
-      fee: 65,
-      tip: 0,
-      deliveredAt: now,
-    },
-  ];
-}

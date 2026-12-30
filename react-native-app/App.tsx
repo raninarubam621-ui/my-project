@@ -1,14 +1,22 @@
 import React, {useEffect, useState} from 'react';
 import {ActivityIndicator, StatusBar, StyleSheet, View} from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
-import {apiRequest, clearSessionToken, restoreSessionToken, saveSessionToken} from './src/api';
+import {
+  apiRequest,
+  clearSessionToken,
+  restoreSessionToken,
+  saveSessionToken,
+  setUnauthorizedHandler,
+} from './src/api';
 import {emptyDeliveryAddress} from './src/data';
 import {AuthScreen} from './src/screens/AuthScreen';
 import {CheckoutScreen} from './src/screens/CheckoutScreen';
 import {CustomerScreen} from './src/screens/CustomerScreen';
 import {LocationScreen} from './src/screens/LocationScreen';
+import {RestaurantScreen} from './src/screens/RestaurantScreen';
 import {RiderScreen} from './src/screens/RiderScreen';
 import {colors} from './src/theme';
+import {disconnectRealtimeSockets} from './src/realtime';
 import {loadJson, saveJson, storageKeys} from './src/storage';
 import type {
   Cart,
@@ -76,6 +84,17 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
+    setUnauthorizedHandler(() => {
+      disconnectRealtimeSockets();
+      setUser(null);
+      setAuthVisible(true);
+      setCheckoutVisible(false);
+      setLocationVisible(false);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
     if (ready) saveJson(storageKeys.cart, cart).catch(() => undefined);
   }, [cart, ready]);
 
@@ -103,7 +122,7 @@ function AppContent() {
 
   const handleLogout = async () => {
     try {
-      if (user && !user.isDemo) await apiRequest('/api/logout', {});
+      if (user) await apiRequest('/api/logout', {});
     } catch {
       // Clear the local session even if the service is unavailable.
     } finally {
@@ -112,6 +131,11 @@ function AppContent() {
       setAuthVisible(true);
     }
   };
+
+  useEffect(() => {
+    setCheckoutVisible(false);
+    setLocationVisible(false);
+  }, [user?.role]);
 
   const deliveryLocation =
     [deliveryAddress.landmark, deliveryAddress.areaLocality]
@@ -144,11 +168,27 @@ function AppContent() {
     );
   }
 
+  if (!user) {
+    return (
+      <AuthScreen
+        visible
+        user={null}
+        onClose={() => {}}
+        onSession={(nextUser, token) => {
+          handleSession(nextUser, token).catch(() => undefined);
+        }}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar barStyle="dark-content" />
-      {user?.role === 'rider' ? (
+      {user.role === 'rider' ? (
         <RiderScreen user={user} onOpenAuth={() => setAuthVisible(true)} />
+      ) : user.role === 'restaurant' ? (
+        <RestaurantScreen user={user} onOpenAuth={() => setAuthVisible(true)} />
       ) : (
         <CustomerScreen
           user={user}
@@ -167,7 +207,6 @@ function AppContent() {
         onSession={(nextUser, token) => {
           handleSession(nextUser, token).catch(() => undefined);
         }}
-        onUserChange={setUser}
         onLogout={handleLogout}
       />
       <LocationScreen

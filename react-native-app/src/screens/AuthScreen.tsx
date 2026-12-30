@@ -1,10 +1,10 @@
 import React, {useEffect, useState} from 'react';
-import {Image, ScrollView, StyleSheet, Text, View} from 'react-native';
-import {launchImageLibrary} from 'react-native-image-picker';
+import {ScrollView, StyleSheet, Text, View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {apiRequest} from '../api';
 import {AppButton, AppModal, Field, commonStyles} from '../components';
 import {colors, radii} from '../theme';
-import type {AuthResponse, CustomerProfile, Role, User} from '../types';
+import type {AuthResponse, Role, User} from '../types';
 import {isE164Phone} from '../utils';
 
 export interface AuthScreenProps {
@@ -12,12 +12,10 @@ export interface AuthScreenProps {
   user: User | null;
   onClose: () => void;
   onSession: (user: User, sessionToken?: string) => void;
-  onUserChange: (user: User) => void;
   onLogout: () => void | Promise<void>;
 }
 
 type AuthMode = 'login' | 'register';
-type PaymentDetails = NonNullable<CustomerProfile['paymentDetails']>;
 
 type OtpRequestResponse = {
   challengeId: string;
@@ -31,62 +29,17 @@ type OtpVerifyResponse = {
   message?: string;
 };
 
-type RiderVerificationFields = {
-  aadhaar: string;
-  pan: string;
-  vehicleNumber: string;
-  bankAccountNumber: string;
-  ifscCode: string;
-};
-
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const aadhaarPattern = /^\d{12}$/;
-const panPattern = /^[A-Z]{5}\d{4}[A-Z]$/i;
-const bankAccountPattern = /^\d{9,18}$/;
-const ifscPattern = /^[A-Z]{4}0[A-Z0-9]{6}$/i;
-const maxProfileImageBytes = 5 * 1024 * 1024;
+const restaurantOptions = ['Mellow', 'Laziz Pizza'];
 
 function isValidEmail(value: string) {
   return emailPattern.test(value.trim());
-}
-
-function createEmptyRiderVerification(): RiderVerificationFields {
-  return {
-    aadhaar: '',
-    pan: '',
-    vehicleNumber: '',
-    bankAccountNumber: '',
-    ifscCode: '',
-  };
 }
 
 function errorMessage(error: unknown) {
   return error instanceof Error
     ? error.message
     : 'The request could not be completed. Please try again.';
-}
-
-function createDemoCustomer(): User {
-  return {
-    id: 'demo-customer',
-    name: 'Demo Customer',
-    email: 'demo.customer@achapot.test',
-    phone: '+919999000001',
-    role: 'customer',
-    isDemo: true,
-    profile: {},
-  };
-}
-
-function createDemoRider(): User {
-  return {
-    id: 'demo-rider',
-    name: 'Demo Rider',
-    email: 'demo.rider@achapot.test',
-    phone: '+919999000002',
-    role: 'rider',
-    isDemo: true,
-  };
 }
 
 function DetailRow({label, value}: {label: string; value: string}) {
@@ -103,12 +56,12 @@ export function AuthScreen({
   user,
   onClose,
   onSession,
-  onUserChange,
   onLogout,
 }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [loginRole, setLoginRole] = useState<Role>('customer');
   const [registerRole, setRegisterRole] = useState<Role>('customer');
+  const [registerRestaurantName, setRegisterRestaurantName] = useState('Mellow');
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [registerName, setRegisterName] = useState('');
@@ -119,34 +72,22 @@ export function AuthScreen({
   const [otpChallengeId, setOtpChallengeId] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
-  const [draftUser, setDraftUser] = useState<User | null>(user);
-  const [riderVerification, setRiderVerification] =
-    useState<RiderVerificationFields>(createEmptyRiderVerification);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    setDraftUser(user);
-    setRiderVerification(createEmptyRiderVerification());
-  }, [user]);
 
   useEffect(() => {
     if (visible) {
       setBusy(null);
       setError(null);
       setNotice(null);
-    } else {
-      setRiderVerification(createEmptyRiderVerification());
     }
   }, [visible]);
 
   const isBusy = busy !== null;
 
   const perform = async (key: string, action: () => Promise<void>) => {
-    if (busy !== null) {
-      return;
-    }
+    if (busy !== null) return;
     setBusy(key);
     setError(null);
     setNotice(null);
@@ -186,20 +127,6 @@ export function AuthScreen({
     setNotice(null);
   };
 
-  const changeRegisterEmail = (value: string) => {
-    setRegisterEmail(value);
-    resetSignupOtp();
-    setError(null);
-    setNotice(null);
-  };
-
-  const changeRegisterPhone = (value: string) => {
-    setRegisterPhone(value);
-    resetSignupOtp();
-    setError(null);
-    setNotice(null);
-  };
-
   const handleLogin = () => {
     const identifier = loginIdentifier.trim();
     const validIdentifier = identifier.includes('@')
@@ -219,6 +146,9 @@ export function AuthScreen({
         identifier,
         password: loginPassword,
       });
+      if (!response.sessionToken) {
+        throw new Error('The service did not return a secure session.');
+      }
       onSession(response.user, response.sessionToken);
     });
   };
@@ -227,11 +157,11 @@ export function AuthScreen({
     const email = registerEmail.trim().toLowerCase();
     const phone = registerPhone.trim();
     if (!isValidEmail(email)) {
-      setError('Enter a valid email address before requesting an OTP.');
+      setError('Enter a valid email address before requesting a verification code.');
       return;
     }
     if (!isE164Phone(phone)) {
-      setError('Enter a phone number in E.164 format before requesting an OTP.');
+      setError('Enter a phone number in E.164 format before requesting a verification code.');
       return;
     }
     setOtpChallengeId('');
@@ -239,7 +169,7 @@ export function AuthScreen({
     setOtpVerified(false);
     perform('otpRequest', async () => {
       const response = await apiRequest<OtpRequestResponse>('/api/otp/request', {
-        role: 'customer',
+        role: registerRole,
         purpose: 'signup',
         phone,
         email,
@@ -251,24 +181,22 @@ export function AuthScreen({
       setOtp('');
       setOtpSent(true);
       setOtpVerified(false);
-      setNotice(`An email OTP was sent to ${email}.`);
+      setNotice(`A verification code was sent to ${email}.`);
     });
   };
 
   const verifyOtpChallenge = async (challengeId: string, code: string) => {
-    if (!challengeId) {
-      throw new Error('Request an email OTP first.');
-    }
+    if (!challengeId) throw new Error('Request an email verification code first.');
     const normalizedCode = code.trim();
     if (!/^\d{6}$/.test(normalizedCode)) {
-      throw new Error('Enter the 6-digit email OTP.');
+      throw new Error('Enter the 6-digit email verification code.');
     }
     const response = await apiRequest<OtpVerifyResponse>('/api/otp/verify', {
       challengeId,
       code: normalizedCode,
     });
     if (!response.verified) {
-      throw new Error(response.message ?? 'The email OTP is not valid.');
+      throw new Error(response.message ?? 'The email verification code is not valid.');
     }
     setOtpVerified(true);
   };
@@ -276,7 +204,7 @@ export function AuthScreen({
   const handleOtpVerify = () => {
     perform('otpVerify', async () => {
       await verifyOtpChallenge(otpChallengeId, otp);
-      setNotice('Email OTP verified.');
+      setNotice('Email address verified.');
     });
   };
 
@@ -286,6 +214,10 @@ export function AuthScreen({
     const phone = registerPhone.trim();
     if (!name) {
       setError('Enter your name.');
+      return;
+    }
+    if (registerRole === 'restaurant' && !restaurantOptions.includes(registerRestaurantName)) {
+      setError('Choose a restaurant from the ACHAPOT menu.');
       return;
     }
     if (!isValidEmail(email)) {
@@ -300,185 +232,25 @@ export function AuthScreen({
       setError('Password must be at least 8 characters.');
       return;
     }
-    if (registerRole === 'customer' && !otpChallengeId) {
-      setError('Send and verify an email verification code before registering.');
+    if (!otpChallengeId || !otpVerified) {
+      setError('Send and verify your email code before creating an account.');
       return;
-    }
-    const body: Record<string, unknown> = {
-      name,
-      email,
-      phone,
-      role: registerRole,
-      password: registerPassword,
-    };
-    if (registerRole === 'customer') {
-      body.otpChallengeId = otpChallengeId;
     }
     perform('register', async () => {
-      if (registerRole === 'customer' && !otpVerified) {
-        await verifyOtpChallenge(otpChallengeId, otp);
+      const response = await apiRequest<AuthResponse>('/api/register', {
+        name,
+        email,
+        phone,
+        role: registerRole,
+        restaurantName: registerRole === 'restaurant' ? registerRestaurantName : undefined,
+        password: registerPassword,
+        otpChallengeId,
+      });
+      if (!response.sessionToken) {
+        throw new Error('The service did not return a secure session.');
       }
-      const response = await apiRequest<AuthResponse>('/api/register', body);
       onSession(response.user, response.sessionToken);
     });
-  };
-
-  const startDemoCustomer = () => {
-    setError(null);
-    setNotice(null);
-    onSession(createDemoCustomer());
-  };
-
-  const startDemoRider = () => {
-    setError(null);
-    setNotice(null);
-    onSession(createDemoRider());
-  };
-
-  const updateProfile = (changes: Partial<CustomerProfile>) => {
-    setDraftUser(current =>
-      current
-        ? {
-            ...current,
-            profile: {...(current.profile ?? {}), ...changes},
-          }
-        : current,
-    );
-    setError(null);
-    setNotice(null);
-  };
-
-  const updatePaymentDetails = (changes: Partial<PaymentDetails>) => {
-    setDraftUser(current =>
-      current
-        ? {
-            ...current,
-            profile: {
-              ...(current.profile ?? {}),
-              paymentDetails: {
-                ...(current.profile?.paymentDetails ?? {}),
-                ...changes,
-              },
-            },
-          }
-        : current,
-    );
-    setError(null);
-    setNotice(null);
-  };
-
-  const saveDemoCustomer = () => {
-    if (!draftUser || draftUser.role !== 'customer') {
-      return;
-    }
-    const firstName = draftUser.profile?.firstName?.trim() ?? '';
-    const lastName = draftUser.profile?.lastName?.trim() ?? '';
-    const fullName = `${firstName} ${lastName}`.trim();
-    const updatedUser: User = {
-      ...draftUser,
-      name: fullName || draftUser.name,
-      profile: {
-        ...(draftUser.profile ?? {}),
-        firstName,
-        lastName,
-        saved: true,
-      },
-    };
-    setDraftUser(updatedUser);
-    onUserChange(updatedUser);
-    setError(null);
-    setNotice('Demo customer profile saved.');
-  };
-
-  const handleProfilePhoto = () => {
-    if (!draftUser || !draftUser.isDemo || draftUser.role !== 'customer') {
-      return;
-    }
-    perform('photo', async () => {
-      const result = await launchImageLibrary({
-        mediaType: 'photo',
-        selectionLimit: 1,
-      });
-      if (result.didCancel) {
-        return;
-      }
-      if (result.errorCode || result.errorMessage) {
-        throw new Error(result.errorMessage ?? 'The image picker could not open.');
-      }
-      const asset = result.assets?.[0];
-      if (!asset?.uri) {
-        throw new Error('Choose a profile photo.');
-      }
-      const hasImageType = asset.type
-        ? asset.type.startsWith('image/')
-        : /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(
-            asset.uri.split('?')[0],
-          );
-      if (!hasImageType) {
-        throw new Error('Choose an image file.');
-      }
-      if (
-        asset.fileSize !== undefined &&
-        asset.fileSize > maxProfileImageBytes
-      ) {
-        throw new Error('Choose an image smaller than 5 MB.');
-      }
-      const updatedUser: User = {
-        ...draftUser,
-        profilePictureUri: asset.uri,
-      };
-      setDraftUser(updatedUser);
-      onUserChange(updatedUser);
-      setNotice('Profile photo selected for this session.');
-    });
-  };
-
-  const updateRiderVerification = (
-    field: keyof RiderVerificationFields,
-    value: string,
-  ) => {
-    setRiderVerification(current => ({...current, [field]: value}));
-    setError(null);
-    setNotice(null);
-  };
-
-  const verifyRiderFormats = () => {
-    if (!user?.isDemo || user.role !== 'rider') {
-      return;
-    }
-    const checks = [
-      {
-        label: 'Aadhaar',
-        valid: aadhaarPattern.test(riderVerification.aadhaar.trim()),
-      },
-      {label: 'PAN', valid: panPattern.test(riderVerification.pan.trim())},
-      {
-        label: 'vehicle number',
-        valid: riderVerification.vehicleNumber.trim().length > 0,
-      },
-      {
-        label: 'bank account number',
-        valid: bankAccountPattern.test(
-          riderVerification.bankAccountNumber.trim(),
-        ),
-      },
-      {
-        label: 'IFSC code',
-        valid: ifscPattern.test(riderVerification.ifscCode.trim()),
-      },
-    ];
-    const invalidLabels = checks
-      .filter(check => !check.valid)
-      .map(check => check.label);
-    if (invalidLabels.length > 0) {
-      setError(`Check these fields: ${invalidLabels.join(', ')}.`);
-      setNotice(null);
-      return;
-    }
-    setError(null);
-    setNotice(
-      'All fields pass basic format checks. Official identity and bank verification is not connected in this demo.',
-    );
   };
 
   const handleLogout = () => {
@@ -491,7 +263,7 @@ export function AuthScreen({
     <>
       <Text style={commonStyles.title}>Welcome to ACHAPOT</Text>
       <Text style={commonStyles.subtitle}>
-        Sign in to your account or create a customer or rider account.
+        Sign in or create an account to continue.
       </Text>
       <View style={styles.buttonRow}>
         <AppButton
@@ -510,9 +282,9 @@ export function AuthScreen({
 
       {mode === 'login' ? (
         <View style={styles.section}>
-          <Text style={commonStyles.sectionTitle}>Native login</Text>
+          <Text style={commonStyles.sectionTitle}>Account login</Text>
           <Text style={commonStyles.sectionSubtitle}>
-            Choose an account type and use your phone number or email.
+            Choose your account type and use your email or phone number.
           </Text>
           <View style={styles.buttonRow}>
             <AppButton
@@ -528,11 +300,18 @@ export function AuthScreen({
               style={styles.flexButton}
             />
           </View>
+          <AppButton
+            title="Restaurant"
+            variant={loginRole === 'restaurant' ? 'primary' : 'secondary'}
+            onPress={() => changeLoginRole('restaurant')}
+            style={styles.roleButton}
+          />
           <Field
-            label="Phone number or email"
+            label="Email or phone number"
             value={loginIdentifier}
             onChangeText={setLoginIdentifier}
-            placeholder="+919876543210 or you@example.com"
+            placeholder="you@example.com or +919876543210"
+            autoCapitalize="none"
           />
           <Field
             label="Password"
@@ -553,7 +332,7 @@ export function AuthScreen({
         <View style={styles.section}>
           <Text style={commonStyles.sectionTitle}>Create an account</Text>
           <Text style={commonStyles.sectionSubtitle}>
-            Choose the account type and enter your details.
+            Verify your email and enter your account details.
           </Text>
           <View style={styles.buttonRow}>
             <AppButton
@@ -569,24 +348,52 @@ export function AuthScreen({
               style={styles.flexButton}
             />
           </View>
+          <AppButton
+            title="Restaurant"
+            variant={registerRole === 'restaurant' ? 'primary' : 'secondary'}
+            onPress={() => changeRegisterRole('restaurant')}
+            style={styles.roleButton}
+          />
+          {registerRole === 'restaurant' ? (
+            <View style={styles.restaurantPicker}>
+              <Text style={styles.restaurantLabel}>Restaurant</Text>
+              <View style={styles.buttonRow}>
+                {restaurantOptions.map(name => (
+                  <AppButton
+                    key={name}
+                    title={name}
+                    variant={registerRestaurantName === name ? 'primary' : 'secondary'}
+                    onPress={() => setRegisterRestaurantName(name)}
+                    style={styles.flexButton}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
           <Field
-            label="Name"
+            label="Full name"
             value={registerName}
             onChangeText={setRegisterName}
             placeholder="Your full name"
             autoCapitalize="words"
           />
           <Field
-            label="Email"
+            label="Email address"
             value={registerEmail}
-            onChangeText={changeRegisterEmail}
+            onChangeText={value => {
+              setRegisterEmail(value);
+              resetSignupOtp();
+            }}
             placeholder="you@example.com"
             keyboardType="email-address"
           />
           <Field
-            label="Phone (E.164)"
+            label="Phone number (E.164)"
             value={registerPhone}
-            onChangeText={changeRegisterPhone}
+            onChangeText={value => {
+              setRegisterPhone(value);
+              resetSignupOtp();
+            }}
             placeholder="+919876543210"
             keyboardType="phone-pad"
           />
@@ -598,50 +405,46 @@ export function AuthScreen({
             secureTextEntry
           />
 
-          {registerRole === 'customer' ? (
-            <View style={styles.otpSection}>
-              <Text style={commonStyles.sectionTitle}>Customer email OTP</Text>
-              <Text style={commonStyles.sectionSubtitle}>
-                Request and verify an OTP for the registration email and phone.
-              </Text>
-              <Field
-                label="Email OTP"
-                value={otp}
-                onChangeText={value => {
-                  setOtp(value);
-                  setOtpVerified(false);
-                  setError(null);
-                  setNotice(null);
-                }}
-                placeholder="Enter the 6-digit code"
-                keyboardType="number-pad"
-              />
-              <AppButton
-                title={otpSent ? 'Resend email OTP' : 'Request email OTP'}
-                variant="secondary"
-                onPress={handleOtpRequest}
-                loading={busy === 'otpRequest'}
-                disabled={isBusy}
-                style={styles.actionButton}
-              />
-              <AppButton
-                title="Verify email OTP"
-                variant="secondary"
-                onPress={handleOtpVerify}
-                loading={busy === 'otpVerify'}
-                disabled={isBusy}
-                style={styles.actionButton}
-              />
-              {otpVerified ? (
-                <Text style={commonStyles.success}>
-                  This email address has been verified for registration.
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
+          <View style={styles.otpSection}>
+            <Text style={commonStyles.sectionTitle}>Email verification</Text>
+            <Text style={commonStyles.sectionSubtitle}>
+              A 6-digit code will be sent to your email address.
+            </Text>
+            <Field
+              label="Verification code"
+              value={otp}
+              onChangeText={value => {
+                setOtp(value);
+                setOtpVerified(false);
+                setError(null);
+                setNotice(null);
+              }}
+              placeholder="Enter the 6-digit code"
+              keyboardType="number-pad"
+            />
+            <AppButton
+              title={otpSent ? 'Resend verification code' : 'Send verification code'}
+              variant="secondary"
+              onPress={handleOtpRequest}
+              loading={busy === 'otpRequest'}
+              disabled={isBusy}
+              style={styles.actionButton}
+            />
+            <AppButton
+              title="Verify email"
+              variant="secondary"
+              onPress={handleOtpVerify}
+              loading={busy === 'otpVerify'}
+              disabled={isBusy}
+              style={styles.actionButton}
+            />
+            {otpVerified ? (
+              <Text style={commonStyles.success}>Your email address is verified.</Text>
+            ) : null}
+          </View>
 
           <AppButton
-            title={`Register as ${registerRole}`}
+            title={`Create ${registerRole} account`}
             onPress={handleRegister}
             loading={busy === 'register'}
             disabled={isBusy}
@@ -649,186 +452,30 @@ export function AuthScreen({
           />
         </View>
       )}
-
-      <View style={styles.section}>
-        <Text style={commonStyles.sectionTitle}>Demo access</Text>
-        <Text style={commonStyles.sectionSubtitle}>
-          Open a ready-to-edit demo account without a password.
-        </Text>
-        <AppButton
-          title="Demo customer access"
-          variant="secondary"
-          onPress={startDemoCustomer}
-          disabled={isBusy}
-          style={styles.actionButton}
-        />
-        <AppButton
-          title="Demo rider access"
-          variant="secondary"
-          onPress={startDemoRider}
-          disabled={isBusy}
-          style={styles.actionButton}
-        />
-      </View>
     </>
   );
 
   const renderAccount = () => {
-    if (!user) {
-      return null;
-    }
+    if (!user) return null;
     return (
       <>
-        <Text style={commonStyles.title}>Account details</Text>
-        <Text style={commonStyles.subtitle}>
-          {user.isDemo
-            ? 'This is a demo account. Its editable details stay on the supplied user object.'
-            : 'Your native account information is shown below.'}
-        </Text>
+        <Text style={commonStyles.title}>Your account</Text>
+        <Text style={commonStyles.subtitle}>Your signed-in account details.</Text>
         <View style={styles.detailsCard}>
           <DetailRow label="Name" value={user.name} />
           <DetailRow label="Email" value={user.email} />
           <DetailRow label="Phone" value={user.phone} />
           <DetailRow
             label="Role"
-            value={user.role === 'customer' ? 'Customer' : 'Rider'}
+            value={
+              user.role === 'rider'
+                ? 'Delivery rider'
+                : user.role === 'restaurant'
+                  ? `Restaurant${user.restaurant_name ? ` · ${user.restaurant_name}` : ''}`
+                  : 'Customer'
+            }
           />
-          <DetailRow label="Account type" value={user.isDemo ? 'Demo' : 'Native'} />
         </View>
-
-        {user.isDemo && user.role === 'customer' && draftUser ? (
-          <View style={styles.section}>
-            <Text style={commonStyles.sectionTitle}>Demo customer profile</Text>
-            <Text style={commonStyles.sectionSubtitle}>
-              Edit the profile and choose a local photo, then save the profile.
-            </Text>
-            <Field
-              label="First name"
-              value={draftUser.profile?.firstName ?? ''}
-              onChangeText={value => updateProfile({firstName: value})}
-              placeholder="First name"
-              autoCapitalize="words"
-            />
-            <Field
-              label="Last name"
-              value={draftUser.profile?.lastName ?? ''}
-              onChangeText={value => updateProfile({lastName: value})}
-              placeholder="Last name"
-              autoCapitalize="words"
-            />
-            <Field
-              label="Date of birth (YYYY-MM-DD)"
-              value={draftUser.profile?.dateOfBirth ?? ''}
-              onChangeText={value => updateProfile({dateOfBirth: value})}
-              placeholder="1990-01-01"
-            />
-            <Field
-              label="Bank account number"
-              value={draftUser.profile?.paymentDetails?.bankAccountNumber ?? ''}
-              onChangeText={value => updatePaymentDetails({bankAccountNumber: value})}
-              placeholder="Bank account number"
-              keyboardType="number-pad"
-            />
-            <Field
-              label="IFSC code"
-              value={draftUser.profile?.paymentDetails?.ifscCode ?? ''}
-              onChangeText={value => updatePaymentDetails({ifscCode: value})}
-              placeholder="IFSC code"
-              autoCapitalize="characters"
-            />
-            <Field
-              label="UPI ID"
-              value={draftUser.profile?.paymentDetails?.upiId ?? ''}
-              onChangeText={value => updatePaymentDetails({upiId: value})}
-              placeholder="name@bank"
-            />
-            {draftUser.profilePictureUri ? (
-              <Image
-                source={{uri: draftUser.profilePictureUri}}
-                style={styles.profilePreview}
-                accessibilityLabel="Selected profile photo"
-              />
-            ) : null}
-            <AppButton
-              title={
-                draftUser.profilePictureUri
-                  ? 'Change profile photo'
-                  : 'Choose profile photo'
-              }
-              variant="secondary"
-              onPress={handleProfilePhoto}
-              loading={busy === 'photo'}
-              disabled={isBusy}
-              style={styles.actionButton}
-            />
-            <Text style={commonStyles.muted}>
-              Choose an image file up to 5 MB. The local photo URI is kept on the
-              demo user.
-            </Text>
-            <AppButton
-              title="Save demo profile"
-              onPress={saveDemoCustomer}
-              disabled={isBusy}
-              style={styles.actionButton}
-            />
-          </View>
-        ) : null}
-
-        {user.isDemo && user.role === 'rider' ? (
-          <View style={styles.section}>
-            <Text style={commonStyles.sectionTitle}>Demo rider verification</Text>
-            <Text style={commonStyles.sectionSubtitle}>
-              Demo only: details are not saved. Verification checks formats only;
-              no identity or bank records are checked.
-            </Text>
-            <Field
-              label="Aadhaar number"
-              value={riderVerification.aadhaar}
-              onChangeText={value => updateRiderVerification('aadhaar', value)}
-              placeholder="Enter 12-digit Aadhaar number"
-              keyboardType="number-pad"
-            />
-            <Field
-              label="PAN card number"
-              value={riderVerification.pan}
-              onChangeText={value => updateRiderVerification('pan', value)}
-              placeholder="Enter PAN card number"
-              autoCapitalize="characters"
-            />
-            <Field
-              label="Two-wheeler vehicle number"
-              value={riderVerification.vehicleNumber}
-              onChangeText={value =>
-                updateRiderVerification('vehicleNumber', value)
-              }
-              placeholder="Enter vehicle registration number"
-              autoCapitalize="characters"
-            />
-            <Field
-              label="Bank account number"
-              value={riderVerification.bankAccountNumber}
-              onChangeText={value =>
-                updateRiderVerification('bankAccountNumber', value)
-              }
-              placeholder="Enter 9 to 18 digit account number"
-              keyboardType="number-pad"
-            />
-            <Field
-              label="IFSC code"
-              value={riderVerification.ifscCode}
-              onChangeText={value => updateRiderVerification('ifscCode', value)}
-              placeholder="Enter IFSC code"
-              autoCapitalize="characters"
-            />
-            <AppButton
-              title="Verify rider formats"
-              onPress={verifyRiderFormats}
-              disabled={isBusy}
-              style={styles.actionButton}
-            />
-          </View>
-        ) : null}
-
         <AppButton
           title="Log out"
           variant="danger"
@@ -841,19 +488,26 @@ export function AuthScreen({
     );
   };
 
+  if (!visible) return null;
+
+  const content = (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={commonStyles.content}
+      keyboardShouldPersistTaps="handled">
+      {error ? <Text style={commonStyles.error}>{error}</Text> : null}
+      {notice ? <Text style={commonStyles.success}>{notice}</Text> : null}
+      {user ? renderAccount() : renderLoggedOut()}
+    </ScrollView>
+  );
+
+  if (!user) {
+    return <SafeAreaView style={commonStyles.screen}>{content}</SafeAreaView>;
+  }
+
   return (
-    <AppModal
-      visible={visible}
-      title={user ? 'Your account' : 'Account access'}
-      onClose={onClose}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={commonStyles.content}
-        keyboardShouldPersistTaps="handled">
-        {error ? <Text style={commonStyles.error}>{error}</Text> : null}
-        {notice ? <Text style={commonStyles.success}>{notice}</Text> : null}
-        {user ? renderAccount() : renderLoggedOut()}
-      </ScrollView>
+    <AppModal visible title="Account access" onClose={onClose}>
+      {content}
     </AppModal>
   );
 }
@@ -869,6 +523,17 @@ const styles = StyleSheet.create({
   flexButton: {
     flex: 1,
     marginHorizontal: 4,
+  },
+  roleButton: {
+    marginTop: 8,
+  },
+  restaurantPicker: {
+    marginTop: 12,
+  },
+  restaurantLabel: {
+    color: colors.ink,
+    fontSize: 12,
+    fontWeight: '700',
   },
   section: {
     marginTop: 24,
@@ -899,23 +564,15 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     color: colors.muted,
-    fontSize: 12,
+    fontSize: 13,
     marginRight: 12,
   },
   detailValue: {
     color: colors.ink,
     flexShrink: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     textAlign: 'right',
-  },
-  profilePreview: {
-    alignSelf: 'center',
-    backgroundColor: colors.orangeSoft,
-    borderRadius: radii.large,
-    height: 96,
-    marginTop: 16,
-    width: 96,
   },
   logoutButton: {
     marginTop: 28,

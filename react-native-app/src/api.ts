@@ -3,6 +3,15 @@ import {API_URL} from './config';
 import {storageKeys} from './storage';
 
 let sessionToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
+export function getSessionToken() {
+  return sessionToken;
+}
 
 export async function restoreSessionToken() {
   sessionToken = await AsyncStorage.getItem(storageKeys.sessionToken);
@@ -22,11 +31,13 @@ export async function clearSessionToken() {
 export async function apiRequest<T>(
   path: string,
   body?: unknown,
+  method?: 'GET' | 'POST' | 'PATCH',
 ): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
   };
-  if (body !== undefined) {
+  const requestMethod = method ?? (body === undefined ? 'GET' : 'POST');
+  if (body !== undefined && requestMethod !== 'GET') {
     headers['Content-Type'] = 'application/json';
   }
   if (sessionToken) {
@@ -36,14 +47,24 @@ export async function apiRequest<T>(
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method: requestMethod,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || requestMethod === 'GET'
+        ? undefined
+        : JSON.stringify(body),
     });
   } catch {
     throw new Error(
       'The ACHAPOT hosted service is unavailable. Check your internet connection and try again.',
     );
+  }
+
+  if (response.status === 401 && sessionToken) {
+    try {
+      await clearSessionToken();
+    } finally {
+      unauthorizedHandler?.();
+    }
   }
 
   let result: unknown;

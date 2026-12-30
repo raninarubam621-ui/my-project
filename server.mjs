@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { MongoClient } from "mongodb";
 import nodemailer from "nodemailer";
+import { createRealtime } from "./realtime.mjs";
 
 const appDirectory = dirname(fileURLToPath(import.meta.url));
 const passwordHash = promisify(pbkdf2);
@@ -17,6 +18,7 @@ const otpAttemptLimit = 5;
 const sessionLifetimeSeconds = 60 * 60 * 24 * 7;
 const cookieName = "achapot_session";
 const port = Number(process.env.PORT || 4170);
+let realtime = null;
 let appPublicUrl = null;
 const publicUrlSetting = process.env.APP_PUBLIC_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim();
 if (publicUrlSetting) {
@@ -70,6 +72,9 @@ const orderableDishes = new Map([
   [8, { name: "Peri Peri French Fries", restaurantName: "Laziz Pizza", pricePaise: 12900 }],
   [9, { name: "Chicken Nuggets", restaurantName: "Laziz Pizza", pricePaise: 16900 }]
 ]);
+const knownRestaurantNames = [...new Set(
+  [...orderableDishes.values()].map(dish => dish.restaurantName)
+)];
 const pwaIconFiles = new Map([
   ["/achapot-icon-192.png", "achapot-icon-192.png"],
   ["/achapot-icon-512.png", "achapot-icon-512.png"]
@@ -113,7 +118,10 @@ await Promise.all([
   otpChallenges.createIndex({ role: 1, phone: 1, created_at: -1 }),
   otpChallenges.createIndex({ expires_at: 1 }),
   customerOrders.createIndex({ id: 1 }, { unique: true }),
-  customerOrders.createIndex({ account_id: 1, created_at: -1 })
+  customerOrders.createIndex({ account_id: 1, created_at: -1 }),
+  customerOrders.createIndex({ rider_id: 1, status: 1 }),
+  customerOrders.createIndex({ restaurant_name: 1, created_at: -1 }),
+  customerOrders.createIndex({ status: 1, created_at: -1 })
 ]);
 await authSessions.deleteMany({ expires_at: { $lt: new Date() } });
 await otpChallenges.deleteMany({ created_at: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) } });
@@ -178,8 +186,8 @@ function clearSessionCookie(response) {
 }
 
 function validateRole(role) {
-  if (role !== "customer" && role !== "rider") {
-    throw new HttpError(400, "Choose customer or delivery rider.");
+  if (!["customer", "rider", "restaurant"].includes(role)) {
+    throw new HttpError(400, "Choose customer, delivery rider, or restaurant.");
   }
   return role;
 }
@@ -285,8 +293,40 @@ function userFromDocument(document) {
     name: document.name,
     email: document.email,
     phone: document.phone,
-    role: document.role
+    role: document.role,
+    restaurant_name: document.restaurant_name || null
   };
+}
+
+function orderJson(order) {
+  const {_id, payment, ...value} = order;
+  return value;
+}
+
+function riderOrderJson(order, riderId) {
+  const value = {
+    id: order.id,
+    items: order.items,
+    subtotal_paise: order.subtotal_paise,
+    delivery_fee_paise: order.delivery_fee_paise,
+    total_paise: order.total_paise,
+    status: order.status,
+    rider_id: order.rider_id,
+    restaurant_name: order.restaurant_name,
+    restaurant_names: order.restaurant_names,
+    created_at: order.created_at,
+    updated_at: order.updated_at
+  };
+  if (order.rider_id === riderId) {
+    return {
+      ...value,
+      customer_name: order.customer_name,
+      customer_phone: order.customer_phone,
+      delivery_address: order.delivery_address,
+      delivery_details: order.delivery_details
+    };
+  }
+  return value;
 }
 
 async function recordAuthEvent({ accountId = null, role, eventType, identifier, succeeded }) {
@@ -321,31 +361,35 @@ async function handleRegister(request, response) {
   const email = readString(body.email, "email", 254).toLowerCase();
   const phone = readString(body.phone, "phone number", 16);
   const password = typeof body.password === "string" ? body.password : "";
+  const restaurantName = role === "restaurant"
+    ? readString(body.restaurantName, "restaurant name", 100)
+    : null;
+  if (restaurantName && !knownRestaurantNames.includes(restaurantName)) {
+    throw new HttpError(400, "Choose a restaurant from the ACHAPOT menu.");
+  }
   if (!isEmail(email)) throw new HttpError(400, "Enter a valid email address.");
   if (!isE164Phone(phone)) throw new HttpError(400, "Enter a phone number in E.164 format.");
   if (password.length < 8 || Buffer.byteLength(password, "utf8") > 1024) {
     throw new HttpError(400, "Password must be at least 8 characters and no more than 1024 bytes.");
   }
 
-  const otpChallengeId = role === "customer" ? readString(body.otpChallengeId, "verification challenge", 36) : null;
-  if (otpChallengeId && !/^[0-9a-f-]{36}$/i.test(otpChallengeId)) {
+  const otpChallengeId = readString(body.otpChallengeId, "verification challenge", 36);
+  if (!/^[0-9a-f-]{36}$/i.test(otpChallengeId)) {
     throw new HttpError(400, "Verify your email before creating your account.");
   }
-  if (otpChallengeId) {
-    const verification = await otpChallenges.findOne({
-      id: otpChallengeId,
-      role: "customer",
-      purpose: "signup",
-      phone,
-      email,
-      consumed_at: null,
-      registered_at: null,
-      verified_at: { $gt: new Date(Date.now() - 10 * 60 * 1000) },
-      expires_at: { $gt: new Date() }
-    });
-    if (!verification) {
-      throw new HttpError(403, "Verify your email before creating your account.");
-    }
+  const verification = await otpChallenges.findOne({
+    id: otpChallengeId,
+    role,
+    purpose: "signup",
+    phone,
+    email,
+    consumed_at: { $ne: null },
+    registered_at: null,
+    verified_at: { $gt: new Date(Date.now() - 10 * 60 * 1000) },
+    expires_at: { $gt: new Date() }
+  });
+  if (!verification) {
+    throw new HttpError(403, "Verify your email before creating your account.");
   }
 
   const id = randomUUID();
@@ -359,21 +403,20 @@ async function handleRegister(request, response) {
       name,
       email,
       phone,
+      ...(restaurantName ? { restaurant_name: restaurantName } : {}),
       password_salt: salt.toString("base64url"),
       password_hash: hash.toString("base64url"),
       password_iterations: passwordIterations,
       created_at: new Date()
     });
     accountCreated = true;
-    const user = userFromDocument({ id, role, name, email, phone });
+    const user = userFromDocument({ id, role, name, email, phone, restaurant_name: restaurantName });
     await recordAuthEvent({ accountId: id, role, eventType: "signup", identifier: email, succeeded: true });
     const token = await createSession(id);
-    if (otpChallengeId) {
-      await otpChallenges.updateOne(
-        { id: otpChallengeId, registered_at: null },
-        { $set: { registered_at: new Date() } }
-      );
-    }
+    await otpChallenges.updateOne(
+      { id: otpChallengeId, registered_at: null },
+      { $set: { registered_at: new Date() } }
+    );
     setSessionCookie(response, token);
     sendJson(response, 201, { user, sessionToken: token });
   } catch (error) {
@@ -480,6 +523,148 @@ async function handleMe(request, response) {
   sendJson(response, 200, { user: await getSessionAccount(request) });
 }
 
+const ORDER_STATUS_ALIASES = {
+  PENDING: "PLACED",
+  PLACED: "PLACED",
+  PREPARING: "PREPARING",
+  READY: "READY_FOR_PICKUP",
+  READY_FOR_PICKUP: "READY_FOR_PICKUP",
+  PICKED_UP: "OUT_FOR_DELIVERY",
+  OUT_FOR_DELIVERY: "OUT_FOR_DELIVERY",
+  ARRIVED: "ARRIVED",
+  DELIVERED: "DELIVERED"
+};
+const ORDER_TRANSITIONS = {
+  PLACED: ["PREPARING"],
+  PREPARING: ["READY_FOR_PICKUP"],
+  READY_FOR_PICKUP: ["OUT_FOR_DELIVERY"],
+  OUT_FOR_DELIVERY: ["ARRIVED", "DELIVERED"],
+  ARRIVED: ["DELIVERED"],
+  DELIVERED: []
+};
+
+function normalizeOrderStatus(value) {
+  const key = String(value || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  return ORDER_STATUS_ALIASES[key] || null;
+}
+
+async function handleCustomerOrders(request, response) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to view your orders.");
+  if (account.role !== "customer") throw new HttpError(403, "Customer access required.");
+  const orders = await customerOrders.find({ account_id: account.id }).sort({ created_at: -1 }).toArray();
+  sendJson(response, 200, { orders: orders.map(orderJson) });
+}
+
+async function handleRiderOrders(request, response) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to view rider orders.");
+  if (account.role !== "rider") throw new HttpError(403, "Rider access required.");
+  const orders = await customerOrders.find({
+    $or: [
+      { rider_id: account.id },
+      { status: "READY_FOR_PICKUP", rider_id: null },
+      { status: "READY_FOR_PICKUP", rider_id: { $exists: false } }
+    ]
+  }).sort({ created_at: -1 }).toArray();
+  sendJson(response, 200, { orders: orders.map(order => riderOrderJson(order, account.id)) });
+}
+
+async function handleRestaurantOrders(request, response) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to view restaurant orders.");
+  if (account.role !== "restaurant" || !account.restaurant_name) {
+    throw new HttpError(403, "Restaurant access required.");
+  }
+  const orders = await customerOrders.find({
+    restaurant_name: account.restaurant_name
+  }).sort({ created_at: -1 }).toArray();
+  sendJson(response, 200, { orders: orders.map(orderJson) });
+}
+
+async function handleAcceptOrder(request, response, orderId) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to accept orders.");
+  if (account.role !== "rider") throw new HttpError(403, "Rider access required.");
+  const order = await customerOrders.findOne({ id: orderId });
+  if (!order) throw new HttpError(404, "Order not found.");
+  if (order.status !== "READY_FOR_PICKUP") throw new HttpError(409, "This order is not ready for pickup.");
+  const result = await customerOrders.updateOne(
+    {
+      id: orderId,
+      status: "READY_FOR_PICKUP",
+      $or: [
+        { rider_id: null },
+        { rider_id: { $exists: false } },
+        { rider_id: account.id }
+      ]
+    },
+    { $set: { rider_id: account.id, updated_at: new Date() } }
+  );
+  if (result.matchedCount !== 1) {
+    throw new HttpError(409, "Another rider has accepted this order or its status changed.");
+  }
+  const updated = await customerOrders.findOne({ id: orderId });
+  realtime?.emitOrderUpdate(updated, "order_accepted");
+  sendJson(response, 200, { order: riderOrderJson(updated, account.id) });
+}
+
+async function handleOrderStatus(request, response, orderId) {
+  const account = await getSessionAccount(request);
+  if (!account) throw new HttpError(401, "Sign in to update orders.");
+  const body = await readJson(request);
+  const nextStatus = normalizeOrderStatus(body.status);
+  if (!nextStatus) throw new HttpError(400, "Choose a valid order status.");
+  const order = await customerOrders.findOne({ id: orderId });
+  if (!order) throw new HttpError(404, "Order not found.");
+  const currentStatus = normalizeOrderStatus(order.status);
+  if (!currentStatus) throw new HttpError(409, "This order has an unsupported status.");
+
+  if (account.role === "restaurant") {
+    if (!["PREPARING", "READY_FOR_PICKUP"].includes(nextStatus)) {
+      throw new HttpError(403, "Restaurants can set preparing or ready-for-pickup status.");
+    }
+    if (!account.restaurant_name || order.restaurant_name !== account.restaurant_name) {
+      throw new HttpError(403, "This order belongs to another restaurant.");
+    }
+  } else if (account.role === "rider") {
+    if (!["OUT_FOR_DELIVERY", "ARRIVED", "DELIVERED"].includes(nextStatus)) {
+      throw new HttpError(403, "Riders can update pickup, arrival, and delivery status.");
+    }
+    if (order.rider_id !== account.id) throw new HttpError(403, "Accept this order before updating it.");
+  } else {
+    throw new HttpError(403, "You cannot update this order status.");
+  }
+
+  if (!ORDER_TRANSITIONS[currentStatus]?.includes(nextStatus)) {
+    throw new HttpError(409, `Cannot change order status from ${currentStatus} to ${nextStatus}.`);
+  }
+  const now = new Date();
+  const fields = { status: nextStatus, updated_at: now };
+  if (nextStatus === "OUT_FOR_DELIVERY") fields.picked_up_at = now;
+  if (nextStatus === "ARRIVED") fields.arrived_at = now;
+  if (nextStatus === "DELIVERED") fields.delivered_at = now;
+  const result = await customerOrders.updateOne(
+    { id: orderId, status: order.status },
+    { $set: fields }
+  );
+  if (result.matchedCount !== 1) {
+    throw new HttpError(409, "The order status changed. Refresh and try again.");
+  }
+  const updated = await customerOrders.findOne({ id: orderId });
+  const eventName = nextStatus === "READY_FOR_PICKUP"
+    ? "order_ready"
+    : nextStatus === "ARRIVED"
+      ? "rider_arrived"
+      : nextStatus === "DELIVERED"
+        ? "order_delivered"
+        : "order_updated";
+  realtime?.emitOrderUpdate(updated, eventName);
+  sendJson(response, 200, {
+    order: account.role === "rider" ? riderOrderJson(updated, account.id) : orderJson(updated)
+  });
+}
+
 async function handleCreateOrder(request, response) {
   const body = await readJson(request);
   const name = readString(body.name, "customer name", 100);
@@ -516,6 +701,10 @@ async function handleCreateOrder(request, response) {
       lineTotalPaise: dish.pricePaise * quantity
     };
   });
+  const restaurantNames = [...new Set(lines.map(line => line.restaurantName))];
+  if (restaurantNames.length !== 1) {
+    throw new HttpError(400, "Place items from only one restaurant in each order.");
+  }
   const subtotalPaise = lines.reduce((total, line) => total + line.lineTotalPaise, 0);
   const deliveryFeePaise = subtotalPaise ? 3900 : 0;
   const totalPaise = subtotalPaise + deliveryFeePaise;
@@ -538,7 +727,8 @@ async function handleCreateOrder(request, response) {
     longitude: readCoordinate(rawDetails.longitude, "longitude", -180, 180)
   };
   const account = await getSessionAccount(request);
-  if (account?.role === "rider") throw new HttpError(403, "Delivery riders cannot place customer orders.");
+  if (!account) throw new HttpError(401, "Sign in to place an order.");
+  if (account.role !== "customer") throw new HttpError(403, "Only customer accounts can place orders.");
 
   const orderId = randomUUID();
   const paymentId = randomUUID();
@@ -553,11 +743,11 @@ async function handleCreateOrder(request, response) {
   });
   const upiUri = `upi://pay?${paymentParameters.toString()}`;
   const createdAt = new Date();
-  await customerOrders.insertOne({
+  const orderDocument = {
     id: orderId,
-    account_id: account?.id || null,
+    account_id: account.id,
     customer_name: name,
-    customer_email: account?.email || null,
+    customer_email: account.email,
     customer_phone: phone,
     delivery_address: address,
     delivery_details: deliveryDetails,
@@ -565,6 +755,10 @@ async function handleCreateOrder(request, response) {
     subtotal_paise: subtotalPaise,
     delivery_fee_paise: deliveryFeePaise,
     total_paise: totalPaise,
+    status: "PLACED",
+    rider_id: null,
+    restaurant_name: restaurantNames[0],
+    restaurant_names: restaurantNames,
     payment_status: "pending",
     // Keep the payment intent with the order so order creation is one write.
     payment: {
@@ -576,8 +770,11 @@ async function handleCreateOrder(request, response) {
       status: "pending",
       created_at: createdAt
     },
-    created_at: createdAt
-  });
+    created_at: createdAt,
+    updated_at: createdAt
+  };
+  await customerOrders.insertOne(orderDocument);
+  realtime?.emitOrderUpdate(orderDocument, "new_order");
 
   sendJson(response, 201, {
     orderId,
@@ -586,7 +783,8 @@ async function handleCreateOrder(request, response) {
     merchantVpa: merchantUpiVpa,
     amountPaise: totalPaise,
     upiUri,
-    paymentStatus: "pending"
+    paymentStatus: "pending",
+    status: "PLACED"
   });
 }
 
@@ -596,7 +794,7 @@ async function handleOtpRequest(request, response) {
   const purpose = validateOtpPurpose(body.purpose);
   const phone = readString(body.phone, "phone number", 16);
   if (!isE164Phone(phone)) throw new HttpError(400, "Enter a phone number in E.164 format.");
-  const email = role === "customer" && purpose === "signup"
+  const email = purpose === "signup"
     ? readString(body.email, "email address", 254).toLowerCase()
     : null;
   if (email && !isEmail(email)) throw new HttpError(400, "Enter a valid email address.");
@@ -793,6 +991,28 @@ async function handleRequest(request, response) {
       response.end(apk);
       return;
     }
+    if (request.method === "GET" && url.pathname === "/api/orders/mine") {
+      await handleCustomerOrders(request, response);
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/rider/orders") {
+      await handleRiderOrders(request, response);
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/restaurant/orders") {
+      await handleRestaurantOrders(request, response);
+      return;
+    }
+    const acceptOrderMatch = url.pathname.match(/^\/api\/rider\/orders\/([0-9a-f-]{36})\/accept$/i);
+    if (request.method === "POST" && acceptOrderMatch) {
+      await handleAcceptOrder(request, response, acceptOrderMatch[1]);
+      return;
+    }
+    const orderStatusMatch = url.pathname.match(/^\/api\/orders\/([0-9a-f-]{36})\/status$/i);
+    if (request.method === "PATCH" && orderStatusMatch) {
+      await handleOrderStatus(request, response, orderStatusMatch[1]);
+      return;
+    }
     if (request.method === "GET" && url.pathname === "/api/me") {
       await handleMe(request, response);
       return;
@@ -833,6 +1053,7 @@ async function handleRequest(request, response) {
 }
 
 const server = createServer(handleRequest);
+realtime = createRealtime({ server, customerOrders, getSessionAccount, allowedOrigins, allowedHosts });
 const listenHost = process.env.RENDER_EXTERNAL_URL ? "0.0.0.0" : "127.0.0.1";
 server.listen(port, listenHost, () => {
   console.log(`ACHAPOT service ready at ${appPublicUrl?.origin || localIpOrigin}`);
@@ -841,9 +1062,11 @@ server.listen(port, listenHost, () => {
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
-    server.close(async () => {
-      await mongoClient.close();
-      process.exit(0);
+    const fallback = setTimeout(() => process.exit(1), 5000);
+    fallback.unref();
+    server.close(() => {
+      mongoClient.close().finally(() => process.exit(0));
     });
+    realtime?.io.close();
   });
 }

@@ -1,5 +1,6 @@
 import React, {useMemo, useState} from 'react';
 import {
+  Alert,
   Image,
   Linking,
   Pressable,
@@ -15,6 +16,7 @@ import {dishes, restaurants} from '../data';
 import {colors, radii} from '../theme';
 import type {Cart, Dish, Restaurant, User} from '../types';
 import {googleMapsRestaurantUrl, money} from '../utils';
+import {CustomerOrders} from './CustomerOrders';
 
 const DELIVERY_FEE = 39;
 
@@ -42,6 +44,7 @@ export function CustomerScreen({
   const [selectedRestaurant, setSelectedRestaurant] =
     useState<Restaurant | null>(null);
   const [cartVisible, setCartVisible] = useState(false);
+  const [ordersVisible, setOrdersVisible] = useState(false);
 
   const categories = useMemo(() => {
     const cats = new Set(dishes.map(dish => dish.category));
@@ -87,6 +90,21 @@ export function CustomerScreen({
   const updateQuantity = (dishId: number, delta: number) => {
     const next = {...cart};
     const current = next[dishId] ?? 0;
+    const selectedDish = dishes.find(dish => dish.id === dishId);
+    if (delta > 0 && current === 0 && selectedDish) {
+      const hasOtherRestaurant = Object.entries(cart).some(([id, quantity]) => {
+        if (quantity <= 0) return false;
+        const existingDish = dishes.find(dish => dish.id === Number(id));
+        return existingDish && existingDish.restaurantName !== selectedDish.restaurantName;
+      });
+      if (hasOtherRestaurant) {
+        Alert.alert(
+          'One restaurant per order',
+          'Clear your cart before adding items from a different restaurant.',
+        );
+        return;
+      }
+    }
     const updated = current + delta;
     if (updated <= 0) {
       delete next[dishId];
@@ -117,6 +135,12 @@ export function CustomerScreen({
               <Text style={styles.headerButtonText}>
                 {user ? user.name : 'Sign in'}
               </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setOrdersVisible(true)}
+              style={styles.headerButton}>
+              <Text style={styles.headerButtonText}>Orders</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -359,6 +383,14 @@ export function CustomerScreen({
           </View>
         )}
       </AppModal>
+
+      {user ? (
+        <CustomerOrders
+          visible={ordersVisible}
+          user={user}
+          onClose={() => setOrdersVisible(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -378,7 +410,10 @@ const styles = StyleSheet.create({
   },
   headerActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
+    justifyContent: 'flex-end',
+    maxWidth: '65%',
   },
   headerButton: {
     backgroundColor: colors.orangeSoft,
