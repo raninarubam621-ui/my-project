@@ -216,9 +216,15 @@ function getSmtpConfiguration() {
   const from = process.env.SMTP_FROM?.trim();
   const port = Number(process.env.SMTP_PORT || 587);
   const smtpUser = process.env.SMTP_USER?.trim() || "";
-  const smtpPassword = process.env.SMTP_PASSWORD || "";
+  const smtpPassword = process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "";
   const secureSetting = process.env.SMTP_SECURE;
-  if (!host || !from || !Number.isInteger(port) || port < 1 || port > 65535 || Boolean(smtpUser) !== Boolean(smtpPassword)) {
+  const missing = [];
+  if (!host) missing.push("SMTP_HOST");
+  if (!from) missing.push("SMTP_FROM");
+  if (!Number.isInteger(port) || port < 1 || port > 65535) missing.push("SMTP_PORT");
+  if (Boolean(smtpUser) !== Boolean(smtpPassword)) missing.push(smtpUser ? "SMTP_PASSWORD/SMTP_PASS" : "SMTP_USER");
+  if (missing.length) {
+    console.error("SMTP configuration incomplete. Check env vars:", missing.join(", "));
     throw new HttpError(503, "Email delivery is not configured. Add SMTP settings and restart the service.");
   }
   if (secureSetting !== undefined && secureSetting !== "true" && secureSetting !== "false") {
