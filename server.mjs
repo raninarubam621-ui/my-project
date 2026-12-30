@@ -18,7 +18,7 @@ const otpLifetimeSeconds = 5 * 60;
 const otpMinimumIntervalSeconds = 60;
 const otpHourlyLimit = 5;
 const otpAttemptLimit = 5;
-const sessionLifetimeSeconds = 60 * 60 * 24 * 7;
+const sessionLifetimeSeconds = 60 * 60 * 24 * 365;
 const cookieName = "achapot_session";
 const port = Number(process.env.PORT || 4170);
 let realtime = null;
@@ -497,25 +497,6 @@ async function handleRegister(request, response) {
     throw new HttpError(400, "Password must be at least 8 characters and no more than 1024 bytes.");
   }
 
-  const otpChallengeId = readString(body.otpChallengeId, "verification challenge", 36);
-  if (!/^[0-9a-f-]{36}$/i.test(otpChallengeId)) {
-    throw new HttpError(400, "Verify your email before creating your account.");
-  }
-  const verification = await otpChallenges.findOne({
-    id: otpChallengeId,
-    role,
-    purpose: "signup",
-    phone,
-    email,
-    consumed_at: { $ne: null },
-    registered_at: null,
-    verified_at: { $gt: new Date(Date.now() - 10 * 60 * 1000) },
-    expires_at: { $gt: new Date() }
-  });
-  if (!verification) {
-    throw new HttpError(403, "Verify your email before creating your account.");
-  }
-
   const id = randomUUID();
   const salt = randomBytes(16);
   const hash = await passwordHash(password, salt, passwordIterations, 32, "sha256");
@@ -537,10 +518,6 @@ async function handleRegister(request, response) {
     const user = userFromDocument({ id, role, name, email, phone, restaurant_name: restaurantName });
     await recordAuthEvent({ accountId: id, role, eventType: "signup", identifier: email, succeeded: true });
     const token = await createSession(id);
-    await otpChallenges.updateOne(
-      { id: otpChallengeId, registered_at: null },
-      { $set: { registered_at: new Date() } }
-    );
     setSessionCookie(response, token);
     sendJson(response, 201, { user, sessionToken: token });
   } catch (error) {

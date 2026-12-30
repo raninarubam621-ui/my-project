@@ -1132,27 +1132,13 @@
         <form class="auth-form" id="register-form" hidden>
           <label class="form-field">Full name<input name="name" required autocomplete="name" placeholder="Alex Morgan"></label>
           <label class="form-field">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
-          <div class="signup-otp-box">
-            <button class="signup-otp-send" id="send-signup-otp" type="button">Send 4-digit verification code</button>
-            <div class="signup-otp-step" id="signup-otp-step" hidden>
-              <label class="form-field" style="margin:0;">4-digit verification code
-                <span class="signup-otp-row">
-                  <input id="signup-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
-                  <button class="signup-otp-verify" id="verify-signup-otp" type="button">Verify code</button>
-                </span>
-                <span class="field-hint">Check your inbox for the 4-digit code. It expires in 5 minutes.</span>
-              </label>
-            </div>
-            <div class="signup-otp-verified" id="signup-otp-verified" hidden>✓ Email verified</div>
-            <p class="signup-otp-status" id="signup-otp-status" role="status" aria-live="polite"></p>
-          </div>
           <label class="form-field">Phone number<input name="phone" type="tel" required autocomplete="tel" placeholder="+919876543210"><span class="field-hint">Use +country code and digits only (E.164 format).</span></label>
           <label class="form-field">Password<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
           <button class="checkout-button" type="submit" id="register-submit">Create account</button>
         </form>
         <p class="auth-switch" id="login-prompt" hidden>Already have an account? <button type="button" data-auth-mode="login">Log in</button></p>
         <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
-        <p class="auth-note">Customer and rider accounts and sign-in records are stored in MongoDB Atlas through the hosted ACHAPOT service. Passwords are hashed and never logged. Email verification is required for every account type.</p>
+        <p class="auth-note">Customer and rider accounts and sign-in records are stored in MongoDB Atlas through the hosted ACHAPOT service. Passwords are hashed and never logged.</p>
       </div>
       <div class="account-panel" id="account-panel" hidden>
         <h2 id="account-greeting">Your account</h2>
@@ -1216,10 +1202,6 @@
     let restaurantDetailsTrigger = null;
     let activeRole = "customer";
     let accountRestoreMessage = "";
-    let signupOtpChallengeId = "";
-    let signupOtpEmail = "";
-    let signupOtpPhone = "";
-    let signupOtpVerified = false;
     const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
     function googleMapsSearchUrl(query, placeId) {
       const url = new URL("https://www.google.com/maps/search/");
@@ -1559,7 +1541,7 @@
         ? "Create " + roleName + " account"
         : isRestaurant ? "Restaurant access" : isRider ? "Delivery rider access" : "Welcome to ACHAPOT";
       document.getElementById("auth-description").textContent = isRegistering
-        ? "Create a " + roleName + " account. Email verification is required for every account type."
+        ? "Create a " + roleName + " account."
         : isRestaurant ? "Log in to access your restaurant dashboard." : isRider ? "Log in to access your rider portal." : "Log in to order from ACHAPOT.";
       const restaurantField = document.getElementById("restaurant-name-field");
       const restaurantInput = document.getElementById("restaurant-name");
@@ -1570,7 +1552,6 @@
         tab.classList.toggle("active", selected);
         tab.setAttribute("aria-pressed", String(selected));
       });
-      updateSignupActions();
     }
 
     function renderAccount() {
@@ -1637,89 +1618,8 @@
       document.getElementById("auth-message").textContent = message;
     }
 
-    function showOtpStatus(message, isError = false) {
-      const el = document.getElementById("signup-otp-status");
-      if (el) {
-        el.textContent = message || "";
-        el.classList.toggle("error", Boolean(isError));
-      }
-      if (message) showAuthMessage(message);
-    }
-
-    function updateSignupActions() {
-      const submitButton = document.getElementById("register-submit");
-      const sendButton = document.getElementById("send-signup-otp");
-      const verifiedBadge = document.getElementById("signup-otp-verified");
-      const verifyButton = document.getElementById("verify-signup-otp");
-      if (submitButton) submitButton.textContent = "Create account";
-      if (sendButton) {
-        const email = document.querySelector("#register-form [name='email']").value.trim();
-        sendButton.hidden = !email || signupOtpVerified;
-        sendButton.textContent = signupOtpChallengeId
-          ? "Resend 4-digit code"
-          : "Send 4-digit verification code";
-      }
-      if (verifiedBadge) verifiedBadge.hidden = !signupOtpVerified;
-      if (verifyButton) verifyButton.disabled = signupOtpVerified;
-    }
-
-    function resetSignupOtpFlow() {
-      signupOtpChallengeId = "";
-      signupOtpEmail = "";
-      signupOtpPhone = "";
-      signupOtpVerified = false;
-      const step = document.getElementById("signup-otp-step");
-      const code = document.getElementById("signup-otp-code");
-      if (step) step.hidden = true;
-      if (code) {
-        code.value = "";
-        code.required = false;
-        code.disabled = false;
-      }
-      showOtpStatus("");
-      updateSignupActions();
-    }
-
-    async function requestSignupEmailOtp(email, phone, role) {
-      const sendButton = document.getElementById("send-signup-otp");
-      sendButton.disabled = true;
-      try {
-        const result = await authApiRequest("/api/otp/request", {
-          role,
-          purpose: "signup",
-          email,
-          phone
-        });
-        const form = document.getElementById("register-form");
-        const stillMatches = activeRole === role &&
-          form.elements.email.value.trim().toLowerCase() === email &&
-          form.elements.phone.value.trim() === phone &&
-          document.getElementById("account-modal").classList.contains("open");
-        if (!stillMatches) {
-          resetSignupOtpFlow();
-          showAuthMessage("Your signup details changed. Request a new verification code.");
-          return;
-        }
-        signupOtpChallengeId = result.challengeId;
-        signupOtpEmail = email;
-        signupOtpPhone = phone;
-        signupOtpVerified = false;
-        const step = document.getElementById("signup-otp-step");
-        const code = document.getElementById("signup-otp-code");
-        step.hidden = false;
-        code.required = true;
-        code.value = "";
-        updateSignupActions();
-        code.focus();
-        showOtpStatus(`A 4-digit code was sent to ${email}. Enter it above and tap Verify code.`);
-      } finally {
-        sendButton.disabled = false;
-      }
-    }
-
     function closeAccountModal() {
       if (!currentAccount) return;
-      resetSignupOtpFlow();
       document.querySelectorAll("#login-form input[type='password'], #register-form input[type='password']").forEach(input => {
         input.value = "";
       });
@@ -2235,7 +2135,6 @@
     document.querySelector(".auth-role-tabs").addEventListener("click", event => {
       const button = event.target.closest("[data-account-role]");
       if (!button) return;
-      if (activeRole !== button.dataset.accountRole) resetSignupOtpFlow();
       activeRole = button.dataset.accountRole;
       updateAuthRoleCopy();
       showAuthMessage("");
@@ -2248,73 +2147,9 @@
       document.getElementById("register-form").hidden = !registering;
       document.getElementById("register-prompt").hidden = registering;
       document.getElementById("login-prompt").hidden = !registering;
-      resetSignupOtpFlow();
       showAuthMessage("");
       updateAuthRoleCopy();
       document.querySelector(registering ? "#register-form input" : "#login-form input").focus();
-    });
-    document.getElementById("register-form").addEventListener("input", event => {
-      if (event.target.name === "email") updateSignupActions();
-      if (!signupOtpChallengeId || !["email", "phone"].includes(event.target.name)) return;
-      const form = event.currentTarget;
-      const email = form.elements.email.value.trim().toLowerCase();
-      const phone = form.elements.phone.value.trim();
-      if (email !== signupOtpEmail || phone !== signupOtpPhone) {
-        resetSignupOtpFlow();
-        showAuthMessage("Your email or phone changed. Request a new verification code.");
-      }
-    });
-    document.getElementById("send-signup-otp").addEventListener("click", async () => {
-      if (document.getElementById("register-form").hidden) return;
-      const form = document.getElementById("register-form");
-      const emailInput = form.elements.email;
-      const email = emailInput.value.trim().toLowerCase();
-      const phone = form.elements.phone.value.trim();
-      if (!emailInput.reportValidity()) return;
-      if (!isE164Phone(phone)) {
-        showOtpStatus("Enter your phone number with +country code first (e.g. +919876543210).", true);
-        form.elements.phone.focus();
-        return;
-      }
-      if (activeRole === "restaurant" && !form.elements.restaurantName.value) {
-        showAuthMessage("Choose Mellow or Laziz Pizza before requesting a verification code.");
-        form.elements.restaurantName.focus();
-        return;
-      }
-      showOtpStatus("Sending 4-digit verification code...");
-      try {
-        await requestSignupEmailOtp(email, phone, activeRole);
-      } catch (error) {
-        console.error("Email verification code request failed.", error);
-        showOtpStatus(error.message || "We couldn't send the verification code.", true);
-      }
-    });
-    document.getElementById("verify-signup-otp").addEventListener("click", async () => {
-      if (!signupOtpChallengeId) {
-        showOtpStatus("Request a 4-digit verification code first.", true);
-        return;
-      }
-      const codeInput = document.getElementById("signup-otp-code");
-      const code = codeInput.value.trim();
-      if (!/^\d{4}$/.test(code)) {
-        showOtpStatus("Enter the 4-digit code sent to your email.", true);
-        codeInput.focus();
-        return;
-      }
-      const verifyButton = document.getElementById("verify-signup-otp");
-      verifyButton.disabled = true;
-      showOtpStatus("Verifying code...");
-      try {
-        await authApiRequest("/api/otp/verify", { challengeId: signupOtpChallengeId, code });
-        signupOtpVerified = true;
-        codeInput.disabled = true;
-        document.getElementById("signup-otp-step").hidden = true;
-        updateSignupActions();
-        showOtpStatus("Email verified! Tap Create account to continue.");
-      } catch (error) {
-        verifyButton.disabled = false;
-        showOtpStatus(error.message || "The 4-digit code is invalid or expired.", true);
-      }
     });
     document.getElementById("register-form").addEventListener("submit", async event => {
       event.preventDefault();
@@ -2336,23 +2171,12 @@
       const submitButton = document.getElementById("register-submit");
       submitButton.disabled = true;
       try {
-        if (!signupOtpChallengeId) {
-          showAuthMessage("Send an email verification code before creating your account.");
-          document.getElementById("send-signup-otp").focus();
-          return;
-        }
-        if (!signupOtpVerified) {
-          const code = document.getElementById("signup-otp-code").value.trim();
-          await authApiRequest("/api/otp/verify", { challengeId: signupOtpChallengeId, code });
-          signupOtpVerified = true;
-        }
         await authApiRequest("/api/register", {
           name,
           email,
           phone,
           role: activeRole,
-          password,
-          otpChallengeId: signupOtpChallengeId
+          password
         });
         await setAccountSession();
         closeAccountModal();
@@ -2361,7 +2185,6 @@
         showAuthMessage(error.message || "We couldn't create your account.");
       } finally {
         submitButton.disabled = false;
-        updateSignupActions();
       }
     });
     document.getElementById("login-form").addEventListener("submit", async event => {

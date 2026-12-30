@@ -17,18 +17,6 @@ export interface AuthScreenProps {
 
 type AuthMode = 'login' | 'register';
 
-type OtpRequestResponse = {
-  challengeId: string;
-  expiresAt?: string;
-  expiresInSeconds?: number;
-  delivery?: string;
-};
-
-type OtpVerifyResponse = {
-  verified?: boolean;
-  message?: string;
-};
-
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isValidEmail(value: string) {
@@ -66,10 +54,6 @@ export function AuthScreen({
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPhone, setRegisterPhone] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpChallengeId, setOtpChallengeId] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -98,16 +82,8 @@ export function AuthScreen({
     }
   };
 
-  const resetSignupOtp = () => {
-    setOtp('');
-    setOtpChallengeId('');
-    setOtpSent(false);
-    setOtpVerified(false);
-  };
-
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
-    resetSignupOtp();
     setError(null);
     setNotice(null);
   };
@@ -120,7 +96,6 @@ export function AuthScreen({
 
   const changeRegisterRole = (role: Role) => {
     setRegisterRole(role);
-    resetSignupOtp();
     setError(null);
     setNotice(null);
   };
@@ -151,61 +126,6 @@ export function AuthScreen({
     });
   };
 
-  const handleOtpRequest = () => {
-    const email = registerEmail.trim().toLowerCase();
-    const phone = registerPhone.trim();
-    if (!isValidEmail(email)) {
-      setError('Enter a valid email address before requesting a verification code.');
-      return;
-    }
-    if (!isE164Phone(phone)) {
-      setError('Enter a phone number in E.164 format before requesting a verification code.');
-      return;
-    }
-    setOtpChallengeId('');
-    setOtpSent(false);
-    setOtpVerified(false);
-    perform('otpRequest', async () => {
-      const response = await apiRequest<OtpRequestResponse>('/api/otp/request', {
-        role: registerRole,
-        purpose: 'signup',
-        phone,
-        email,
-      });
-      if (!response.challengeId) {
-        throw new Error('The service did not return a verification challenge.');
-      }
-      setOtpChallengeId(response.challengeId);
-      setOtp('');
-      setOtpSent(true);
-      setOtpVerified(false);
-      setNotice(`A verification code was sent to ${email}.`);
-    });
-  };
-
-  const verifyOtpChallenge = async (challengeId: string, code: string) => {
-    if (!challengeId) throw new Error('Request an email verification code first.');
-    const normalizedCode = code.trim();
-    if (!/^\d{4}$/.test(normalizedCode)) {
-      throw new Error('Enter the 4-digit email verification code.');
-    }
-    const response = await apiRequest<OtpVerifyResponse>('/api/otp/verify', {
-      challengeId,
-      code: normalizedCode,
-    });
-    if (!response.verified) {
-      throw new Error(response.message ?? 'The email verification code is not valid.');
-    }
-    setOtpVerified(true);
-  };
-
-  const handleOtpVerify = () => {
-    perform('otpVerify', async () => {
-      await verifyOtpChallenge(otpChallengeId, otp);
-      setNotice('Email address verified.');
-    });
-  };
-
   const handleRegister = () => {
     const name = registerName.trim();
     const email = registerEmail.trim().toLowerCase();
@@ -226,10 +146,6 @@ export function AuthScreen({
       setError('Password must be at least 8 characters.');
       return;
     }
-    if (!otpChallengeId || !otpVerified) {
-      setError('Send and verify your email code before creating an account.');
-      return;
-    }
     perform('register', async () => {
       const response = await apiRequest<AuthResponse>('/api/register', {
         name,
@@ -237,7 +153,6 @@ export function AuthScreen({
         phone,
         role: registerRole,
         password: registerPassword,
-        otpChallengeId,
       });
       if (!response.sessionToken) {
         throw new Error('The service did not return a secure session.');
@@ -367,7 +282,7 @@ export function AuthScreen({
         <View style={styles.formCard}>
           <Text style={commonStyles.sectionTitle}>Create an account</Text>
           <Text style={commonStyles.sectionSubtitle}>
-            Verify your email and enter your account details.
+            Enter your account details to get started.
           </Text>
           {renderRoleSelector(registerRole, changeRegisterRole)}
           <Field
@@ -380,20 +295,14 @@ export function AuthScreen({
           <Field
             label="Email address"
             value={registerEmail}
-            onChangeText={value => {
-              setRegisterEmail(value);
-              resetSignupOtp();
-            }}
+            onChangeText={setRegisterEmail}
             placeholder="you@example.com"
             keyboardType="email-address"
           />
           <Field
             label="Phone number (E.164)"
             value={registerPhone}
-            onChangeText={value => {
-              setRegisterPhone(value);
-              resetSignupOtp();
-            }}
+            onChangeText={setRegisterPhone}
             placeholder="+919876543210"
             keyboardType="phone-pad"
           />
@@ -404,44 +313,6 @@ export function AuthScreen({
             placeholder="At least 8 characters"
             secureTextEntry
           />
-
-          <View style={styles.otpSection}>
-            <Text style={commonStyles.sectionTitle}>Email verification</Text>
-            <Text style={commonStyles.sectionSubtitle}>
-              A 4-digit code will be sent to your email address.
-            </Text>
-            <Field
-              label="4-digit verification code"
-              value={otp}
-              onChangeText={value => {
-                setOtp(value.replace(/\D/g, '').slice(0, 4));
-                setOtpVerified(false);
-                setError(null);
-                setNotice(null);
-              }}
-              placeholder="Enter 4-digit code"
-              keyboardType="number-pad"
-            />
-            <AppButton
-              title={otpSent ? 'Resend 4-digit code' : 'Send 4-digit verification code'}
-              variant="secondary"
-              onPress={handleOtpRequest}
-              loading={busy === 'otpRequest'}
-              disabled={isBusy}
-              style={styles.actionButton}
-            />
-            <AppButton
-              title="Verify code"
-              variant="primary"
-              onPress={handleOtpVerify}
-              loading={busy === 'otpVerify'}
-              disabled={isBusy || !otpSent}
-              style={styles.actionButton}
-            />
-            {otpVerified ? (
-              <Text style={commonStyles.success}>✓ Email verified — you can create your account.</Text>
-            ) : null}
-          </View>
 
           <AppButton
             title={`Create ${registerRole} account`}
@@ -640,14 +511,6 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     marginTop: 10,
-  },
-  otpSection: {
-    backgroundColor: colors.tealSoft,
-    borderColor: 'rgba(15, 118, 110, 0.12)',
-    borderRadius: radii.medium,
-    borderWidth: 1,
-    marginTop: 16,
-    padding: 14,
   },
   detailsCard: {
     backgroundColor: colors.card,
