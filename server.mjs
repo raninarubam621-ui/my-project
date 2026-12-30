@@ -63,14 +63,14 @@ const decodedOtpPepper = Buffer.from(otpPepperSetting, "base64url");
 const otpPepper = decodedOtpPepper.length >= 32
   ? decodedOtpPepper
   : createHash("sha256").update(otpPepperSetting).digest();
-const merchantUpiVpa = process.env.UPI_MERCHANT_VPA?.trim() || "";
+const merchantUpiVpa = (process.env.UPI_MERCHANT_VPA || "raninarubam621@oksbi").trim();
 const dailyReportConfig = {
   recipient: process.env.REPORT_EMAIL?.trim() || "",
   timeZone: process.env.REPORT_TIMEZONE || "Asia/Kolkata",
   hour: Number(process.env.REPORT_HOUR || 22),
   minute: Number(process.env.REPORT_MINUTE || 0)
 };
-const dailyReportEnabled = process.env.DAILY_REPORT_ENABLED !== "false";
+const dailyReportEnabled = process.env.DAILY_REPORT_ENABLED !== "false" && Boolean(dailyReportConfig.recipient);
 const orderableDishes = new Map([
   [1, { name: "Chicken Biryani", restaurantName: "Mellow", pricePaise: 24900 }],
   [2, { name: "Butter Chicken", restaurantName: "Mellow", pricePaise: 29900 }],
@@ -100,9 +100,6 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
 if (!otpPepperSetting || (otpPepperSetting.length < 32 && !process.env.RENDER_EXTERNAL_URL) || otpPepper.length < 32) {
   throw new Error("OTP_PEPPER is missing or too short. Use at least 32 characters locally or let Render generate it.");
 }
-if (!merchantUpiVpa) {
-  throw new Error("UPI_MERCHANT_VPA is required for customer order payments.");
-}
 if (!/^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/.test(merchantUpiVpa)) {
   throw new Error("UPI_MERCHANT_VPA must be a valid merchant UPI address.");
 }
@@ -115,13 +112,11 @@ try {
 } catch {
   throw new Error("REPORT_TIMEZONE must be a valid IANA timezone.");
 }
-if (dailyReportEnabled) {
-  if (!dailyReportConfig.recipient) {
-    throw new Error("REPORT_EMAIL is required for the daily manual payout report.");
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dailyReportConfig.recipient)) {
-    throw new Error("REPORT_EMAIL must be a valid email address.");
-  }
+if (process.env.DAILY_REPORT_ENABLED !== "false" && !dailyReportConfig.recipient) {
+  console.warn("Daily reports disabled: REPORT_EMAIL is not set.");
+}
+if (dailyReportConfig.recipient && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dailyReportConfig.recipient)) {
+  throw new Error("REPORT_EMAIL must be a valid email address.");
 }
 
 const mongoClient = new MongoClient(mongoUri, {
@@ -249,14 +244,30 @@ function hashOtp(challengeId, code) {
   return createHmac("sha256", otpPepper).update(`${challengeId}:${code}`).digest();
 }
 
+function parseSenderAddress(fromHeader) {
+  const match = String(fromHeader || "").match(/^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+)>\s*$/);
+  if (match) return { name: match[1].trim() || "ACHAPOT", email: match[2].trim() };
+  return { name: "ACHAPOT", email: String(fromHeader || "").trim() };
+}
+
 function getSmtpConfiguration() {
+  const brevoApiKey = process.env.BREVO_API_KEY?.trim() || "";
+  const from = process.env.SMTP_FROM?.trim() || "";
+  if (brevoApiKey && from) {
+    return { mode: "brevo-api", apiKey: brevoApiKey, from };
+  }
   const host = process.env.SMTP_HOST?.trim();
-  const from = process.env.SMTP_FROM?.trim();
   const port = Number(process.env.SMTP_PORT || 587);
   const smtpUser = process.env.SMTP_USER?.trim() || "";
   const smtpPassword = process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "";
   const secureSetting = process.env.SMTP_SECURE;
-  if (!host || !from || !Number.isInteger(port) || port < 1 || port > 65535 || Boolean(smtpUser) !== Boolean(smtpPassword)) {
+  const missing = [];
+  if (!host) missing.push("SMTP_HOST");
+  if (!from) missing.push("SMTP_FROM");
+  if (!Number.isInteger(port) || port < 1 || port > 65535) missing.push("SMTP_PORT");
+  if (Boolean(smtpUser) !== Boolean(smtpPassword)) missing.push(smtpUser ? "SMTP_PASSWORD/SMTP_PASS" : "SMTP_USER");
+  if (missing.length) {
+    console.error("SMTP configuration incomplete. Check env vars:", missing.join(", "));
     throw new HttpError(503, "Email delivery is not configured. Add SMTP settings and restart the service.");
   }
   if (secureSetting !== undefined && secureSetting !== "true" && secureSetting !== "false") {
@@ -272,17 +283,62 @@ function getSmtpConfiguration() {
 }
 
 async function sendSignupOtpEmail(configuration, recipient, code) {
-  const transporter = nodemailer.createTransport(configuration);
+  const subject = "Your ACHAPOT verification code";
+  const text = `Your ACHAPOT verification code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`;
+  const html = `<p>Your ACHAPOT verification code is <strong style="font-size:20px;letter-spacing:4px;">${code}</strong>.</p><p>It expires in 5 minutes. If you did not request this code, you can ignore this email.</p>`;
+
+  if (configuration.mode === "brevo-api") {
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": configuration.apiKey,
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          sender: parseSenderAddress(configuration.from),
+          to: [{ email: recipient }],
+          subject,
+          textContent: text,
+          htmlContent: html
+        }),
+        signal: AbortSignal.timeout(12_000)
+      });
+      if (!response.ok) {
+        const bodyText = await response.text().catch(() => "");
+        console.error(`OTP Brevo API delivery failed: status=${response.status} detail=${bodyText.slice(0, 200)}`);
+        throw new HttpError(502, "Could not send the verification email via Brevo API. Check BREVO_API_KEY and SMTP_FROM.");
+      }
+      return;
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      console.error("OTP Brevo API request error:", error?.code || error?.name || "unknown", String(error?.message || "").slice(0, 200));
+      throw new HttpError(502, "Could not reach Brevo email service. Please try again.");
+    }
+  }
+
+  const transporter = nodemailer.createTransport({
+    ...configuration,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 12_000
+  });
   try {
     await transporter.sendMail({
       from: configuration.from,
       to: recipient,
-      subject: "Your ACHAPOT verification code",
-      text: `Your ACHAPOT verification code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`,
-      html: `<p>Your ACHAPOT verification code is <strong>${code}</strong>. It expires in 5 minutes. If you did not request this code, you can ignore this email.</p>`
+      subject,
+      text,
+      html
     });
-  } catch {
-    console.error("OTP email delivery failed.");
+  } catch (error) {
+    const safeMessage = String(error?.message || "")
+      .replace(configuration.auth?.pass || "__NO_PASS__", "[REDACTED]")
+      .slice(0, 240);
+    console.error(
+      `OTP email delivery failed: code=${error?.code || "none"} responseCode=${error?.responseCode || "none"} command=${error?.command || "none"} message=${safeMessage}`
+    );
     throw new HttpError(502, "Could not send the verification email. Check the SMTP settings and try again.");
   } finally {
     transporter.close();
