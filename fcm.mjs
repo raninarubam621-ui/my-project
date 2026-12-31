@@ -43,11 +43,11 @@ export function parseServiceAccountConfig(env = process.env) {
 
   let jsonText = raw;
   if (!raw.startsWith("{")) {
-    try {
-      jsonText = Buffer.from(raw, "base64").toString("utf8").trim();
-    } catch {
+    const compact = raw.replace(/\s/g, "");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(compact) || compact.length % 4 === 1) {
       throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON or base64 JSON.");
     }
+    jsonText = Buffer.from(compact, "base64").toString("utf8").trim();
   }
 
   let parsed;
@@ -79,6 +79,7 @@ export function buildOrderNotifications(order, eventName) {
   const orderId = String(order.id || "");
   const shortId = shortOrderId(order);
   const status = String(order.status || "");
+  const event = !eventName || eventName === "order_updated" ? status : eventName;
   const restaurantName = order.restaurant_name || "ACHAPOT";
   const baseData = {
     type: "order_event",
@@ -89,14 +90,14 @@ export function buildOrderNotifications(order, eventName) {
   };
   const targets = [];
 
-  if (eventName === "new_order") {
+  if (event === "new_order") {
     targets.push({
       filter: { role: "restaurant", restaurant_name: restaurantName },
       title: `New order #${shortId}`,
       body: `${summarizeItems(order)} • ${formatInr(order.total_paise)}`,
       data: { ...baseData, role: "restaurant" }
     });
-  } else if (eventName === "order_updated" && status === "PREPARING") {
+  } else if (event === "PREPARING") {
     if (order.account_id) {
       targets.push({
         filter: { account_id: order.account_id },
@@ -105,7 +106,7 @@ export function buildOrderNotifications(order, eventName) {
         data: { ...baseData, role: "customer" }
       });
     }
-  } else if (eventName === "order_ready" || status === "READY_FOR_PICKUP") {
+  } else if (event === "order_ready" || event === "READY_FOR_PICKUP") {
     if (order.account_id) {
       targets.push({
         filter: { account_id: order.account_id },
@@ -120,7 +121,7 @@ export function buildOrderNotifications(order, eventName) {
       body: `Order #${shortId} is ready for pickup (${formatInr(order.total_paise)}).`,
       data: { ...baseData, role: "rider" }
     });
-  } else if (eventName === "order_accepted") {
+  } else if (event === "order_accepted") {
     if (order.account_id) {
       targets.push({
         filter: { account_id: order.account_id },
@@ -135,7 +136,7 @@ export function buildOrderNotifications(order, eventName) {
       body: "A rider is on the way to pick up this order.",
       data: { ...baseData, role: "restaurant" }
     });
-  } else if (eventName === "order_updated" && status === "OUT_FOR_DELIVERY") {
+  } else if (event === "OUT_FOR_DELIVERY") {
     if (order.account_id) {
       targets.push({
         filter: { account_id: order.account_id },
@@ -144,7 +145,7 @@ export function buildOrderNotifications(order, eventName) {
         data: { ...baseData, role: "customer" }
       });
     }
-  } else if (eventName === "rider_arrived" || status === "ARRIVED") {
+  } else if (event === "rider_arrived" || event === "ARRIVED") {
     if (order.account_id) {
       targets.push({
         filter: { account_id: order.account_id },
@@ -153,7 +154,7 @@ export function buildOrderNotifications(order, eventName) {
         data: { ...baseData, role: "customer" }
       });
     }
-  } else if (eventName === "order_delivered" || status === "DELIVERED") {
+  } else if (event === "order_delivered" || event === "DELIVERED") {
     if (order.account_id) {
       targets.push({
         filter: { account_id: order.account_id },
@@ -207,26 +208,31 @@ export function createFcmService({
 
     for (let i = 0; i < uniqueTokens.length; i += MULTICAST_BATCH_SIZE) {
       const batch = uniqueTokens.slice(i, i + MULTICAST_BATCH_SIZE);
-      const response = await messaging.sendEachForMulticast({
-        tokens: batch,
-        notification: { title, body },
-        data: stringifyData(data),
-        android: {
-          priority: "high",
-          notification: {
-            channelId: ANDROID_ORDER_CHANNEL_ID,
-            sound: "default"
-          }
-        }
-      });
-      sent += response.successCount || 0;
-      failed += response.failureCount || 0;
-      if (Array.isArray(response.responses)) {
-        response.responses.forEach((result, index) => {
-          if (!result?.success && INVALID_TOKEN_CODES.has(result?.error?.code)) {
-            staleTokens.push(batch[index]);
+      try {
+        const response = await messaging.sendEachForMulticast({
+          tokens: batch,
+          notification: { title, body },
+          data: stringifyData(data),
+          android: {
+            priority: "high",
+            notification: {
+              channelId: ANDROID_ORDER_CHANNEL_ID,
+              sound: "default"
+            }
           }
         });
+        sent += response.successCount || 0;
+        failed += response.failureCount || 0;
+        if (Array.isArray(response.responses)) {
+          response.responses.forEach((result, index) => {
+            if (!result?.success && INVALID_TOKEN_CODES.has(result?.error?.code)) {
+              staleTokens.push(batch[index]);
+            }
+          });
+        }
+      } catch (error) {
+        failed += batch.length;
+        logger.error?.(`FCM notification batch failed: ${error.message}`);
       }
     }
 
@@ -249,15 +255,19 @@ export function createFcmService({
 
   async function notifyOrderEvent(order, eventName) {
     if (!enabled) return [];
-    const notifications = buildOrderNotifications(order, eventName);
     const results = [];
-    for (const item of notifications) {
-      try {
-        const result = await sendToFilter(item.filter, item);
-        results.push(result);
-      } catch (error) {
-        logger.error?.(`FCM order notification failed (${eventName}): ${error.message}`);
+    try {
+      const notifications = buildOrderNotifications(order, eventName);
+      for (const item of notifications) {
+        try {
+          const result = await sendToFilter(item.filter, item);
+          results.push(result);
+        } catch (error) {
+          logger.error?.(`FCM order notification failed (${eventName}): ${error.message}`);
+        }
       }
+    } catch (error) {
+      logger.error?.(`FCM order notification failed (${eventName}): ${error.message}`);
     }
     return results;
   }

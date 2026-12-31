@@ -203,7 +203,7 @@ export function RestaurantScreen({
           <Card style={styles.kpiHeroTile}>
             <Text style={styles.kpiHeroLabel}>ACTIVE ORDERS</Text>
             <Text style={styles.kpiHeroValue}>{activeOrders.length}</Text>
-            <Text style={styles.kpiHeroHint}>Ready to prepare &amp; dispatch</Text>
+            <Text style={styles.kpiHeroHint}>Ready to prepare & dispatch</Text>
           </Card>
           <Card style={styles.kpiSideTile}>
             <Text style={styles.kpiSideLabel}>COMPLETED</Text>

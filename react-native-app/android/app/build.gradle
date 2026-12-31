@@ -73,6 +73,12 @@ def enableProguardInReleaseBuilds = false
  * this variant is about 6MiB larger per architecture than default.
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+def releaseBuildRequested = gradle.startParameter.taskNames.any { taskName ->
+    def normalizedTaskName = taskName.toLowerCase()
+    normalizedTaskName.contains("release") || normalizedTaskName == "assemble" || normalizedTaskName == "build"
+}
+def releaseKeystorePath = System.getenv("ACHAPOT_KEYSTORE_PATH")
+def releaseKeystorePassword = System.getenv("ACHAPOT_KEYSTORE_PASSWORD")
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -84,7 +90,7 @@ android {
         applicationId "com.achapot.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode 3
         versionName "2.0.0"
     }
     signingConfigs {
@@ -94,12 +100,12 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        if (System.getenv("ACHAPOT_KEYSTORE_PATH")) {
+        if (releaseKeystorePath) {
             release {
-                storeFile file(System.getenv("ACHAPOT_KEYSTORE_PATH"))
-                storePassword System.getenv("ACHAPOT_KEYSTORE_PASSWORD")
+                storeFile file(releaseKeystorePath)
+                storePassword releaseKeystorePassword
                 keyAlias System.getenv("ACHAPOT_KEY_ALIAS") ?: "achapot"
-                keyPassword System.getenv("ACHAPOT_KEY_PASSWORD") ?: System.getenv("ACHAPOT_KEYSTORE_PASSWORD")
+                keyPassword System.getenv("ACHAPOT_KEY_PASSWORD") ?: releaseKeystorePassword
             }
         }
     }
@@ -108,10 +114,11 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            if (signingConfigs.findByName("release")) {
+            if (releaseBuildRequested) {
+                if (!releaseKeystorePath || !releaseKeystorePassword) {
+                    throw new GradleException("Release signing requires ACHAPOT_KEYSTORE_PATH and ACHAPOT_KEYSTORE_PASSWORD.")
+                }
                 signingConfig signingConfigs.release
-            } else {
-                signingConfig signingConfigs.debug
             }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

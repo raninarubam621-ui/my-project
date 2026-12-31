@@ -25,7 +25,7 @@ services:
         value: "22"
       - key: REPORT_MINUTE
         value: "0"
-      # Optional for account email verification and daily reports. Add these in Render:
+      # Required for signup email verification and daily reports. Add these in Render:
       # SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD (or SMTP_PASS), SMTP_FROM, SMTP_SECURE
       # Optional for push notifications via Firebase Cloud Messaging (FCM).
       # Paste the NEW rotated service-account JSON (raw or base64) in Render Dashboard only:

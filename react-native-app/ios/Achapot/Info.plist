@@ -35,7 +35,9 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>ACHAPOT uses your location to set delivery addresses and track rider deliveries.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ACHAPOT lets you attach photos to delivery instructions.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

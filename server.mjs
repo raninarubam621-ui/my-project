@@ -10,6 +10,7 @@ import { createRealtime } from "./realtime.mjs";
 import { calculateRiderPayoutPaise, validDeliveryDistance } from "./payout.mjs";
 import { buildDailyReport, createDailyReportScheduler, getReportCatchUpRanges } from "./reports.mjs";
 import { createFcmService } from "./fcm.mjs";
+import { registerDeviceToken, unregisterDeviceToken } from "./deviceTokens.mjs";
 
 const appDirectory = dirname(fileURLToPath(import.meta.url));
 const passwordHash = promisify(pbkdf2);
@@ -497,6 +498,25 @@ async function handleRegister(request, response) {
     throw new HttpError(400, "Password must be at least 8 characters and no more than 1024 bytes.");
   }
 
+  const otpChallengeId = readString(body.otpChallengeId, "verification challenge", 36);
+  if (!/^[0-9a-f-]{36}$/i.test(otpChallengeId)) {
+    throw new HttpError(400, "Verify your email before creating your account.");
+  }
+  const verification = await otpChallenges.findOne({
+    id: otpChallengeId,
+    role,
+    purpose: "signup",
+    phone,
+    email,
+    consumed_at: { $ne: null },
+    registered_at: null,
+    verified_at: { $gt: new Date(Date.now() - 10 * 60 * 1000) },
+    expires_at: { $gt: new Date() }
+  });
+  if (!verification) {
+    throw new HttpError(403, "Verify your email before creating your account.");
+  }
+
   const id = randomUUID();
   const salt = randomBytes(16);
   const hash = await passwordHash(password, salt, passwordIterations, 32, "sha256");
@@ -518,6 +538,10 @@ async function handleRegister(request, response) {
     const user = userFromDocument({ id, role, name, email, phone, restaurant_name: restaurantName });
     await recordAuthEvent({ accountId: id, role, eventType: "signup", identifier: email, succeeded: true });
     const token = await createSession(id);
+    await otpChallenges.updateOne(
+      { id: otpChallengeId, registered_at: null },
+      { $set: { registered_at: new Date() } }
+    );
     setSessionCookie(response, token);
     sendJson(response, 201, { user, sessionToken: token });
   } catch (error) {
@@ -735,22 +759,10 @@ async function handleRegisterDeviceToken(request, response) {
   if (!["android", "ios", "web"].includes(platform)) {
     throw new HttpError(400, "Unsupported device platform.");
   }
-  const now = new Date();
-  await deviceTokens.updateOne(
-    { token },
-    {
-      $set: {
-        token,
-        account_id: account.id,
-        role: account.role,
-        restaurant_name: account.restaurant_name || null,
-        platform,
-        updated_at: now
-      },
-      $setOnInsert: { created_at: now }
-    },
-    { upsert: true }
-  );
+  const result = await registerDeviceToken({ deviceTokens, account, token, platform });
+  if (!result.ok) {
+    throw new HttpError(409, "This device token is already registered to another account.");
+  }
   sendJson(response, 200, { ok: true, pushEnabled: fcm.enabled });
 }
 
@@ -759,7 +771,7 @@ async function handleUnregisterDeviceToken(request, response) {
   if (!account) throw new HttpError(401, "Sign in to manage notifications.");
   const body = await readJson(request);
   const token = readString(body.token, "device token", 4096);
-  await deviceTokens.deleteOne({ token, account_id: account.id });
+  await unregisterDeviceToken({ deviceTokens, account, token });
   sendJson(response, 200, { ok: true });
 }
 

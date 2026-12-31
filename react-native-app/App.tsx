@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {ActivityIndicator, StatusBar, StyleSheet, View} from 'react-native';
+import {StatusBar, StyleSheet} from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {
   apiRequest,
@@ -16,6 +16,7 @@ import {LocationScreen} from './src/screens/LocationScreen';
 import {RestaurantScreen} from './src/screens/RestaurantScreen';
 import {RiderScreen} from './src/screens/RiderScreen';
 import {colors} from './src/theme';
+import {LoadingScreen} from './src/components/LoadingScreen';
 import {disconnectRealtimeSockets} from './src/realtime';
 import {
   subscribePushNotifications,
@@ -172,11 +173,7 @@ function AppContent() {
   };
 
   if (!ready) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.orange} size="large" />
-      </View>
-    );
+    return <LoadingScreen />;
   }
 
   if (!user) {
@@ -263,11 +260,5 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.paper,
     flex: 1,
-  },
-  loading: {
-    alignItems: 'center',
-    backgroundColor: colors.paper,
-    flex: 1,
-    justifyContent: 'center',
   },
 });

@@ -1,8 +1,6 @@
-# ACHAPOT email setup
+# ACHAPOT email verification
 
-Accounts are created directly without email verification: register with name, email, phone, and password, and the account is stored in MongoDB immediately. Login uses email or phone with the password, and the session stays active until you log out.
-
-SMTP (Brevo) is only used for the daily manual payout report emails below. For local development, merge this top-level `smtp` object into `%LOCALAPPDATA%\ACHAPOT\database.json`, preserving its existing Atlas settings. For Render, add the equivalent SMTP environment variables in the dashboard instead:
+Customer, rider, and restaurant account creation each send a four-digit verification code to the email address entered in the signup form. The account is created only after that code is verified. For local development, merge this top-level `smtp` object into `%LOCALAPPDATA%\ACHAPOT\database.json`, preserving its existing Atlas and OTP settings. For Render, add the equivalent SMTP environment variables in the dashboard instead:
 
 ```json
 {
@@ -27,4 +25,4 @@ Set `REPORT_EMAIL` and `UPI_MERCHANT_VPA` in your environment; do not commit rea
 
 The report is claimed in MongoDB before sending to prevent duplicate emails after restarts. Missed reports are backfilled in order after a restart or delayed timer (up to 31 days). Render free instances can sleep, so the 10 pm send may be delayed until the instance wakes.
 
-If `REPORT_EMAIL` is not set, daily reports are disabled with a warning in the server logs. If SMTP is not configured when a report is due, the send fails and is logged; configure SMTP to receive the emails.
+Until SMTP is configured, signup returns an email-delivery configuration error instead of creating an unverified account. Other development OTP flows are printed to the local server console.

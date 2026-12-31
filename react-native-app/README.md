@@ -23,7 +23,7 @@ To deploy:
 3. Review the blueprint and deploy the web service.
 4. In the Render dashboard, add `MONGODB_URI` as a secret environment variable using your Atlas connection string. Set `MONGODB_DATABASE` to `achapot` if it is not already present.
 5. Allow Render's outbound addresses in MongoDB Atlas Network Access. If Atlas requires it, use `0.0.0.0/0` only with a strong database user password.
-6. Add SMTP environment variables if customer email verification should send real email. See `.env.example` for the available settings.
+6. Add the Brevo SMTP environment variables required for signup email verification and daily reports. See `.env.example` and `EMAIL_SETUP.md` for the available settings.
 7. Open the deployed HTTPS URL. The PWA and API use the same origin, so no separate Cloudflare configuration is required.
 
 The React Native default is `https://achapot-api-76l7.onrender.com`, matching the deployed Blueprint service. If Render assigns a different URL, update `API_URL` in `src/config.ts` before building the APK.
@@ -64,7 +64,13 @@ cd android
 
 On Windows, use `gradlew.bat assembleDebug`. The APK is generated at `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+For a production APK, set `ACHAPOT_KEYSTORE_PATH` and `ACHAPOT_KEYSTORE_PASSWORD` in the build environment, then run `gradlew.bat assembleRelease`. `ACHAPOT_KEY_ALIAS` and `ACHAPOT_KEY_PASSWORD` can be set separately when your keystore uses different values. Keep these credentials out of git and chat. The release APK is generated at `android/app/build/outputs/apk/release/app-release.apk`.
+
 The app requests location permission for GPS features. Map tiles and remote dish images require internet access. UPI and Google Maps links open through Android intents.
+
+## iOS release prerequisites
+
+Download `GoogleService-Info.plist` from the Firebase project named `achapot` and add it to the `ios/Achapot` target in Xcode. The Android `google-services.json` is already present. Building and signing iOS requires macOS, Xcode, and an Apple Developer signing team; no iOS IPA has been produced on this Windows laptop.
 
 ## API session compatibility
 

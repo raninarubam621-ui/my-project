@@ -127,8 +127,15 @@ export function CustomerScreen({
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
-            <View style={styles.brandDot} />
-            <Text style={styles.brand}>ACHAPOT</Text>
+            <Image
+              source={require('../../assets/images/achapot-icon.png')}
+              style={styles.brandImage}
+            />
+            <Image
+              source={require('../../assets/images/achapot-noodle.png')}
+              style={styles.brandWordmark}
+              resizeMode="contain"
+            />
           </View>
           <View style={styles.headerActions}>
             <Pressable
@@ -161,7 +168,7 @@ export function CustomerScreen({
           <View style={styles.heroPill}>
             <Text style={styles.heroPillText}>FRESH PICKS · IMPHAL</Text>
           </View>
-          <Text style={styles.heroTitle}>Good food, delivered calm &amp; fast.</Text>
+          <Text style={styles.heroTitle}>Good food, delivered calm & fast.</Text>
           <Text style={styles.heroSubtitle}>
             Handpicked neighborhood kitchens delivered right to your door.
           </Text>
@@ -426,17 +433,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  brandDot: {
-    backgroundColor: colors.sage,
-    borderRadius: radii.pill,
-    height: 10,
-    width: 10,
+  brandImage: {
+    borderRadius: 8,
+    height: 32,
+    width: 32,
   },
-  brand: {
-    color: colors.ink,
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: 0.6,
+  brandWordmark: {
+    height: 34,
+    width: 94,
   },
   headerActions: {
     flexDirection: 'row',
