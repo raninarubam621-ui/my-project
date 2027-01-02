@@ -6,6 +6,7 @@ This is a native React Native Android client for the ACHAPOT PWA in the parent f
 
 - Customer menu, search, categories, restaurant details, cart, and checkout
 - Customer and rider login/registration with the existing API
+- Restaurant partner signup/login and restaurant order management
 - Customer email OTP verification
 - Delivery address form, MapLibre/OpenStreetMap pin selection, GPS, and photo selection
 - UPI payment handoff
@@ -31,7 +32,7 @@ The React Native default is `https://achapot-api-76l7.onrender.com`, matching th
 Hosted product links:
 
 - PWA and API: `https://achapot-api-76l7.onrender.com`
-- Native APK: `https://github.com/raninarubam621-ui/my-project/releases/download/v1.0.0/ACHAPOT.apk`
+- Native APK (latest): `https://github.com/raninarubam621-ui/my-project/releases/latest/download/ACHAPOT.apk`
 - Render APK route: `https://achapot-api-76l7.onrender.com/download/achapot.apk`
 
 Render's free tier can sleep and cold-start; it is not a guaranteed always-on server. Use a paid plan if continuous availability is required.
@@ -67,6 +68,16 @@ On Windows, use `gradlew.bat assembleDebug`. The APK is generated at `android/ap
 For a production APK, set `ACHAPOT_KEYSTORE_PATH` and `ACHAPOT_KEYSTORE_PASSWORD` in the build environment, then run `gradlew.bat assembleRelease`. `ACHAPOT_KEY_ALIAS` and `ACHAPOT_KEY_PASSWORD` can be set separately when your keystore uses different values. Keep these credentials out of git and chat. The release APK is generated at `android/app/build/outputs/apk/release/app-release.apk`.
 
 The app requests location permission for GPS features. Map tiles and remote dish images require internet access. UPI and Google Maps links open through Android intents.
+
+## Updating the installed app from this laptop
+
+Work in the `achapot` branch and push changes to `origin/achapot`. For Android updates, increment `versionCode` and `versionName` in `android/app/build.gradle`, build a release APK with the same signing key, then upload it as `ACHAPOT.apk` to a new GitHub Release. The stable latest-release link above then serves new installs and updates. Android rejects an update signed with a different key.
+
+The previously published v1.0.0 APK was signed with this repository's Android debug key. Version 2.0.1 therefore retains that signer so existing installations can update. This key is public and is not suitable for a secure production or Play Store release. Moving to a private production key requires users to uninstall the old app before installing the newly signed app (or a separately planned package migration). Do not switch to the private release keystore in the Gradle example above unless you are intentionally requiring that reinstall.
+
+Backend changes go to the same branch. Render must be connected to this repository and configured to deploy `achapot` (automatic deploys enabled, or manually deploy the pushed commit). Confirm the new commit is live by checking Render after each backend change.
+
+Production integrations require dashboard-managed credentials and cannot be committed: `MONGODB_URI`/Atlas network access, Brevo (`BREVO_API_KEY` and `SMTP_FROM`, or SMTP settings), and Firebase Admin (`FIREBASE_SERVICE_ACCOUNT_JSON`). Rotate any Firebase service-account key that has ever been shared, then store only its replacement in Render. Android client Firebase configuration is separate in `android/app/google-services.json`.
 
 ## iOS release prerequisites
 
