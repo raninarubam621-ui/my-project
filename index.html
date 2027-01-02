@@ -243,6 +243,7 @@
     .form-field input, .form-field select { width: 100%; margin-top: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; outline-color: var(--orange); background: white; }
     .auth-role-tabs { display: flex; gap: 8px; margin-top: 18px; }
     .auth-role-tab { flex: 1; padding: 10px 8px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: white; font-size: 12px; font-weight: 800; }
+    .auth-role-tab[hidden] { display: none; }
     .auth-role-tab.active { border-color: var(--orange); color: var(--orange-dark); background: #fff5ef; }
     .auth-form[hidden], .account-panel[hidden] { display: none; }
     .auth-switch { margin: 13px 0; color: var(--muted); font-size: 12px; text-align: center; }
@@ -1122,6 +1123,7 @@
         <div class="auth-role-tabs" role="group" aria-label="Account type">
           <button class="auth-role-tab active" type="button" data-account-role="customer" aria-pressed="true">Customer</button>
           <button class="auth-role-tab" type="button" data-account-role="rider" aria-pressed="false">Delivery rider</button>
+          <button class="auth-role-tab" type="button" data-account-role="restaurant" aria-pressed="false">Restaurant</button>
         </div>
         <form class="auth-form" id="login-form">
           <label class="form-field">Phone number or email<input name="identifier" type="text" required autocomplete="username" placeholder="+919876543210 or you@example.com"><span class="field-hint">Phone numbers must include +country code in E.164 format.</span></label>
@@ -1152,7 +1154,7 @@
         </form>
         <p class="auth-switch" id="login-prompt" hidden>Already have an account? <button type="button" data-auth-mode="login">Log in</button></p>
         <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
-        <p class="auth-note">Customer and rider accounts and sign-in records are stored in MongoDB Atlas through the hosted ACHAPOT service. Passwords are hashed and never logged. Email verification is required for every account type.</p>
+        <p class="auth-note">Customer, rider, and restaurant accounts and sign-in records are stored in MongoDB Atlas through the hosted ACHAPOT service. Passwords are hashed and never logged. Email verification is required for every account type.</p>
       </div>
       <div class="account-panel" id="account-panel" hidden>
         <h2 id="account-greeting">Your account</h2>
@@ -1551,9 +1553,12 @@
     }
 
     function updateAuthRoleCopy() {
+      const isRegistering = !document.getElementById("register-form").hidden;
+      if (isRegistering && activeRole === "restaurant") activeRole = "customer";
       const isRider = activeRole === "rider";
       const isRestaurant = activeRole === "restaurant";
-      const isRegistering = !document.getElementById("register-form").hidden;
+      const restaurantTab = document.querySelector('[data-account-role="restaurant"]');
+      if (restaurantTab) restaurantTab.hidden = isRegistering;
       const roleName = isRestaurant ? "restaurant" : isRider ? "delivery rider" : "customer";
       document.getElementById("account-title").textContent = isRegistering
         ? "Create " + roleName + " account"

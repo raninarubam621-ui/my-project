@@ -256,10 +256,18 @@ export function AuthScreen({
     {value: 'customer', label: 'Customer', hint: 'Order'},
     {value: 'rider', label: 'Rider', hint: 'Deliver'},
   ];
+  const loginRoleOptions: Array<{value: Role; label: string; hint: string}> = [
+    ...roleOptions,
+    {value: 'restaurant', label: 'Restaurant', hint: 'Kitchen'},
+  ];
 
-  const renderRoleSelector = (selected: Role, onSelect: (role: Role) => void) => (
+  const renderRoleSelector = (
+    selected: Role,
+    onSelect: (role: Role) => void,
+    options = roleOptions,
+  ) => (
     <View style={styles.roleBentoRow}>
-      {roleOptions.map(option => {
+      {options.map(option => {
         const active = selected === option.value;
         return (
           <Pressable
@@ -296,7 +304,7 @@ export function AuthScreen({
         </View>
         <Text style={styles.heroTitle}>Fresh food, calm delivery.</Text>
         <Text style={styles.heroSubtitle}>
-          Sign in or create an account to order or deliver.
+          Sign in to order, deliver, or manage your restaurant.
         </Text>
       </View>
 
@@ -343,7 +351,7 @@ export function AuthScreen({
           <Text style={commonStyles.sectionSubtitle}>
             Choose your account type and sign in with email or phone.
           </Text>
-          {renderRoleSelector(loginRole, changeLoginRole)}
+          {renderRoleSelector(loginRole, changeLoginRole, loginRoleOptions)}
           <Field
             label="Email or phone number"
             value={loginIdentifier}

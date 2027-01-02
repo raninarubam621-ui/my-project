@@ -28,7 +28,11 @@ export function connectRealtime(handlers: RealtimeHandlers): Socket | null {
     transports: ['websocket', 'polling'],
   });
   sockets.add(socket);
-  socket.on('disconnect', () => sockets.delete(socket));
+  socket.on('disconnect', reason => {
+    if (reason === 'io client disconnect' || reason === 'io server disconnect') {
+      sockets.delete(socket);
+    }
+  });
   if (handlers.onOrderUpdated) {
     socket.on('order_updated', handlers.onOrderUpdated);
   }

@@ -240,8 +240,8 @@ function isE164Phone(value) {
 }
 
 function validateOtpPurpose(purpose) {
-  if (purpose !== "signup" && purpose !== "login") {
-    throw new HttpError(400, "Choose signup or login for the OTP purpose.");
+  if (purpose !== "signup") {
+    throw new HttpError(400, "Choose signup for the OTP purpose.");
   }
   return purpose;
 }
@@ -510,8 +510,7 @@ async function handleRegister(request, response) {
     email,
     consumed_at: { $ne: null },
     registered_at: null,
-    verified_at: { $gt: new Date(Date.now() - 10 * 60 * 1000) },
-    expires_at: { $gt: new Date() }
+    verified_at: { $gt: new Date(Date.now() - 10 * 60 * 1000) }
   });
   if (!verification) {
     throw new HttpError(403, "Verify your email before creating your account.");
@@ -1017,11 +1016,9 @@ async function handleOtpRequest(request, response) {
   const purpose = validateOtpPurpose(body.purpose);
   const phone = readString(body.phone, "phone number", 16);
   if (!isE164Phone(phone)) throw new HttpError(400, "Enter a phone number in E.164 format.");
-  const email = purpose === "signup"
-    ? readString(body.email, "email address", 254).toLowerCase()
-    : null;
-  if (email && !isEmail(email)) throw new HttpError(400, "Enter a valid email address.");
-  const smtpConfiguration = email ? getSmtpConfiguration() : null;
+  const email = readString(body.email, "email address", 254).toLowerCase();
+  if (!isEmail(email)) throw new HttpError(400, "Enter a valid email address.");
+  const smtpConfiguration = getSmtpConfiguration();
 
   const challengeId = randomUUID();
   const code = String(randomInt(0, 10_000)).padStart(4, "0");
@@ -1062,25 +1059,18 @@ async function handleOtpRequest(request, response) {
     registered_at: null
   });
 
-  if (email) {
-    try {
-      await sendSignupOtpEmail(smtpConfiguration, email, code);
-    } catch (error) {
-      await otpChallenges.updateOne(
-        { id: challengeId, consumed_at: null },
-        { $set: { consumed_at: new Date() } }
-      );
-      throw error;
-    }
-    console.info(`[OTP email sent] challenge=${challengeId}`);
-  } else {
-    console.info(`[development OTP] challenge=${challengeId} role=${role} purpose=${purpose} code=${code}`);
+  try {
+    await sendSignupOtpEmail(smtpConfiguration, email, code);
+  } catch (error) {
+    await otpChallenges.deleteOne({ id: challengeId, consumed_at: null });
+    throw error;
   }
+  console.info(`[OTP email sent] challenge=${challengeId}`);
   sendJson(response, 201, {
     challengeId,
     expiresAt,
     expiresInSeconds: otpLifetimeSeconds,
-    delivery: email ? "email" : "development-console"
+    delivery: "email"
   });
 }
 
@@ -1419,7 +1409,7 @@ const reportScheduler = dailyReportEnabled
 const listenHost = process.env.RENDER_EXTERNAL_URL ? "0.0.0.0" : "127.0.0.1";
 server.listen(port, listenHost, () => {
   console.log(`ACHAPOT service ready at ${appPublicUrl?.origin || localIpOrigin}`);
-  console.log("Customer signup OTPs use SMTP; other development OTPs are printed to this console.");
+  console.log("Signup OTPs are sent through the configured SMTP/Brevo service; OTP codes are not logged.");
   console.log(fcm.enabled
     ? "FCM push notifications enabled."
     : "FCM push notifications disabled (FIREBASE_SERVICE_ACCOUNT_JSON not set).");

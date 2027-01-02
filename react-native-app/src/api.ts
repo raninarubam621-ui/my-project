@@ -5,6 +5,17 @@ import {storageKeys} from './storage';
 let sessionToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
 
+export class ApiRequestError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = 'ApiRequestError';
+  }
+}
+
+export function shouldClearSessionOnRestoreError(error: unknown) {
+  return !(error instanceof ApiRequestError) || error.status === 401;
+}
+
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   unauthorizedHandler = handler;
 }
@@ -54,7 +65,7 @@ export async function apiRequest<T>(
         : JSON.stringify(body),
     });
   } catch {
-    throw new Error(
+    throw new ApiRequestError(
       'The ACHAPOT hosted service is unavailable. Check your internet connection and try again.',
     );
   }
@@ -71,7 +82,7 @@ export async function apiRequest<T>(
   try {
     result = await response.json();
   } catch {
-    throw new Error('The ACHAPOT service returned an invalid response.');
+    throw new ApiRequestError('The ACHAPOT service returned an invalid response.', response.status);
   }
 
   if (!response.ok) {
@@ -82,7 +93,7 @@ export async function apiRequest<T>(
       typeof result.error === 'string'
         ? result.error
         : 'The request failed.';
-    throw new Error(message);
+    throw new ApiRequestError(message, response.status);
   }
   return result as T;
 }

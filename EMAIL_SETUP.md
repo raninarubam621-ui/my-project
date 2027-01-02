@@ -25,4 +25,4 @@ Set `REPORT_EMAIL` and `UPI_MERCHANT_VPA` in your environment; do not commit rea
 
 The report is claimed in MongoDB before sending to prevent duplicate emails after restarts. Missed reports are backfilled in order after a restart or delayed timer (up to 31 days). Render free instances can sleep, so the 10 pm send may be delayed until the instance wakes.
 
-Until SMTP is configured, signup returns an email-delivery configuration error instead of creating an unverified account. Other development OTP flows are printed to the local server console.
+Until SMTP is configured, signup returns an email-delivery configuration error instead of creating an unverified account. OTP codes are not printed to the server console.

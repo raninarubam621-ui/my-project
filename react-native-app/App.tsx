@@ -3,6 +3,7 @@ import {StatusBar, StyleSheet} from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {
   apiRequest,
+  shouldClearSessionOnRestoreError,
   clearSessionToken,
   restoreSessionToken,
   saveSessionToken,
@@ -64,8 +65,10 @@ function AppContent() {
           const result = await apiRequest<{user: User | null}>('/api/me');
           restoredUser = result.user;
           if (!restoredUser) await clearSessionToken();
-        } catch {
-          await clearSessionToken();
+        } catch (error) {
+          if (shouldClearSessionOnRestoreError(error)) {
+            await clearSessionToken();
+          }
         }
       }
       if (!mounted) return;
