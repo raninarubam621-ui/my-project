@@ -1123,8 +1123,8 @@
         <div class="auth-role-tabs" role="group" aria-label="Account type">
           <button class="auth-role-tab active" type="button" data-account-role="customer" aria-pressed="true">Customer</button>
           <button class="auth-role-tab" type="button" data-account-role="rider" aria-pressed="false">Delivery rider</button>
-          <button class="auth-role-tab" type="button" data-account-role="restaurant" aria-pressed="false">Restaurant</button>
         </div>
+        <p class="auth-switch"><button type="button" id="partner-with-us">Partner with us</button></p>
         <form class="auth-form" id="login-form">
           <label class="form-field">Phone number or email<input name="identifier" type="text" required autocomplete="username" placeholder="+919876543210 or you@example.com"><span class="field-hint">Phone numbers must include +country code in E.164 format.</span></label>
           <label class="form-field">Password<input name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
@@ -1150,6 +1150,7 @@
           </div>
           <label class="form-field">Phone number<input name="phone" type="tel" required autocomplete="tel" placeholder="+919876543210"><span class="field-hint">Use +country code and digits only (E.164 format).</span></label>
           <label class="form-field">Password<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+          <label class="form-field" id="restaurant-name-field" hidden>Restaurant name<input id="restaurant-name" name="restaurantName" type="text" autocomplete="organization" placeholder="Mellow or Laziz Pizza"></label>
           <button class="checkout-button" type="submit" id="register-submit">Create account</button>
         </form>
         <p class="auth-switch" id="login-prompt" hidden>Already have an account? <button type="button" data-auth-mode="login">Log in</button></p>
@@ -1191,6 +1192,41 @@
     let riderOrders = [];
     let restaurantOrders = [];
     let riderSocket = null;
+    let restaurantSocket = null;
+    let restaurantAlertContext = null;
+    let restaurantAlertTimer = null;
+
+    function playRestaurantAlarm() {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        restaurantAlertContext = restaurantAlertContext || new AudioContext();
+        const context = restaurantAlertContext;
+        context.resume().catch(() => {});
+        clearInterval(restaurantAlertTimer);
+        let tones = 0;
+        restaurantAlertTimer = setInterval(() => {
+          if (tones >= 6) {
+            clearInterval(restaurantAlertTimer);
+            restaurantAlertTimer = null;
+            return;
+          }
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = "square";
+          oscillator.frequency.value = tones % 2 === 0 ? 880 : 660;
+          gain.gain.setValueAtTime(0.35, context.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.28);
+          oscillator.connect(gain);
+          gain.connect(context.destination);
+          oscillator.start();
+          oscillator.stop(context.currentTime + 0.29);
+          tones += 1;
+        }, 420);
+      } catch (error) {
+        console.error("Restaurant alarm could not start.", error);
+      }
+    }
     let riderLocationWatch = null;
     const dishes = [
       { id: 1, name: "Chicken Biryani", restaurantName: "Mellow", desc: "Chicken and aromatic spiced rice.", price: 249, category: "Biryani", image: "https://images.unsplash.com/photo-1631515242808-497c3fbd3972?auto=format&fit=crop&w=700&q=82" },
@@ -1458,27 +1494,44 @@
       list.innerHTML = restaurantOrders.map(order => {
         const id = String(order.id || "");
         const customer = escapeHtml(order.customer_name || "Customer");
+        const customerPhone = escapeHtml(order.customer_phone || "No phone");
         const address = escapeHtml(riderOrderAddress(order));
         const items = Array.isArray(order.items)
           ? order.items.map(item => escapeHtml(item.name) + " × " + escapeHtml(item.quantity)).join(", ")
           : "Item details unavailable";
         const total = Number(order.total_paise);
         const totalLabel = Number.isFinite(total) ? money(total / 100) : "—";
+        const paymentStatus = escapeHtml(order.payment_status || "Payment pending");
         const statusClass = order.status === "DELIVERED" ? " delivered" : "";
         let action = "";
         if (order.status === "PLACED") {
           action = '<button class="rider-action" type="button" data-restaurant-status-order="' + escapeHtml(id) + '" data-restaurant-status="PREPARING">Start preparing</button>';
         } else if (order.status === "PREPARING") {
-          action = '<button class="rider-action" type="button" data-restaurant-status-order="' + escapeHtml(id) + '" data-restaurant-status="READY_FOR_PICKUP">Mark ready for pickup</button>';
+          action = '<button class="rider-action" type="button" data-restaurant-status-order="' + escapeHtml(id) + '" data-restaurant-status="READY_FOR_PICKUP">Finish packing, ready for pickup</button>';
         }
         return '<article class="rider-order-card">' +
           '<div class="rider-order-top"><span class="rider-order-id">ORDER ' + escapeHtml(id) + '</span><span class="rider-order-status' + statusClass + '">' + escapeHtml(riderOrderStatusLabel(order.status)) + '</span></div>' +
           '<h3>' + customer + '</h3>' +
+          '<p class="rider-pickup">☎ ' + customerPhone + '</p>' +
           '<p class="rider-pickup">' + items + '</p>' +
           '<div class="rider-pickup"><span>⌖ ' + address + '</span></div>' +
-          '<div class="rider-order-bottom"><span class="rider-order-earning">Order total: ' + totalLabel + '</span>' + action + '</div>' +
+          '<div class="rider-order-bottom"><span class="rider-order-earning">Order total: ' + totalLabel + ' · ' + paymentStatus + '</span>' + action + '</div>' +
           '</article>';
       }).join("");
+    }
+
+    function ensureRestaurantRealtime() {
+      if (!window.io || restaurantSocket) return;
+      restaurantSocket = window.io({ withCredentials: true, transports: ["websocket", "polling"] });
+      restaurantSocket.on("new_order", order => {
+        if (!currentAccount || currentAccount.role !== "restaurant") return;
+        if (currentAccount.restaurant_name && order.restaurant_name !== currentAccount.restaurant_name) return;
+        playRestaurantAlarm();
+        loadRestaurantOrders();
+      });
+      restaurantSocket.on("order_updated", () => {
+        if (currentAccount?.role === "restaurant") loadRestaurantOrders();
+      });
     }
 
     async function loadRestaurantOrders() {
@@ -1497,6 +1550,7 @@
         const result = await authApiRequest("/api/restaurant/orders");
         restaurantOrders = Array.isArray(result.orders) ? result.orders : [];
         renderRestaurantDashboard();
+        ensureRestaurantRealtime();
       } catch (error) {
         restaurantOrders = [];
         renderRestaurantDashboard();
@@ -1554,7 +1608,6 @@
 
     function updateAuthRoleCopy() {
       const isRegistering = !document.getElementById("register-form").hidden;
-      if (isRegistering && activeRole === "restaurant") activeRole = "customer";
       const isRider = activeRole === "rider";
       const isRestaurant = activeRole === "restaurant";
       const restaurantTab = document.querySelector('[data-account-role="restaurant"]');
@@ -2245,6 +2298,16 @@
       updateAuthRoleCopy();
       showAuthMessage("");
     });
+    document.getElementById("partner-with-us").addEventListener("click", () => {
+      resetSignupOtpFlow();
+      activeRole = "restaurant";
+      document.getElementById("login-form").hidden = true;
+      document.getElementById("register-form").hidden = false;
+      document.getElementById("register-prompt").hidden = true;
+      document.getElementById("login-prompt").hidden = false;
+      updateAuthRoleCopy();
+      showAuthMessage("");
+    });
     document.getElementById("auth-panel").addEventListener("click", event => {
       const button = event.target.closest("[data-auth-mode]");
       if (!button) return;
@@ -2357,7 +2420,10 @@
           phone,
           role: activeRole,
           password,
-          otpChallengeId: signupOtpChallengeId
+          otpChallengeId: signupOtpChallengeId,
+          ...(activeRole === "restaurant"
+            ? { restaurantName: String(form.elements.restaurantName.value).trim() }
+            : {})
         });
         await setAccountSession();
         closeAccountModal();
@@ -2392,6 +2458,10 @@
         currentAccount = null;
         riderOrders = [];
         restaurantOrders = [];
+        if (restaurantSocket) restaurantSocket.disconnect();
+        restaurantSocket = null;
+        if (restaurantAlertTimer) clearInterval(restaurantAlertTimer);
+        restaurantAlertTimer = null;
         activeRole = "customer";
         renderAccount();
         document.querySelector('[data-auth-mode="login"]').click();

@@ -1,9 +1,10 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, Vibration, View} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {apiRequest} from '../api';
 import {AppButton, AppModal, Card, Field, SectionTitle, commonStyles} from '../components';
 import {connectRealtime} from '../realtime';
+import {playRestaurantOrderAlert, stopRestaurantOrderAlert} from '../restaurantAlert';
 import {colors, radii, shadows} from '../theme';
 import type {Order, OrderStatus, User} from '../types';
 import {money} from '../utils';
@@ -33,6 +34,7 @@ export function RestaurantScreen({
   const newOrder = orders.find(order => order.id === newOrderId) || null;
 
   const closeNewOrder = useCallback(() => {
+    stopRestaurantOrderAlert();
     newOrderIdRef.current = null;
     setNewOrderId(null);
   }, []);
@@ -102,15 +104,17 @@ export function RestaurantScreen({
     const socket = connectRealtime({
       onOrderUpdated: updateOrder,
       onNewOrder: order => {
-        if (order.restaurant_name !== user.restaurant_name || newOrderIdRef.current !== null) return;
+        if (order.restaurant_name !== user.restaurant_name) return;
+        playRestaurantOrderAlert();
+        if (newOrderIdRef.current !== null) return;
         newOrderIdRef.current = order.id;
         setNewOrderId(order.id);
-        Vibration.vibrate([0, 500, 200, 500]);
       },
       onStatusChange: setRealtimeConnected,
     });
     return () => {
       socket?.disconnect();
+      stopRestaurantOrderAlert();
     };
   }, [updateOrder, user.restaurant_name]);
 
@@ -166,7 +170,7 @@ export function RestaurantScreen({
         ) : null}
         {order.status === 'PREPARING' ? (
           <AppButton
-            title="Ready for pickup"
+            title="Finish packing, ready for pickup"
             loading={busy}
             disabled={busyOrderId !== null}
             onPress={() => changeStatus(order, 'READY_FOR_PICKUP')}
@@ -264,16 +268,37 @@ export function RestaurantScreen({
               {newOrder.restaurant_name} received order {newOrder.id.slice(0, 8).toUpperCase()}
             </Text>
             <Text style={styles.modalText}>{newOrder.customer_name} · {newOrder.customer_phone}</Text>
+            <Text style={styles.modalLabel}>Delivery address</Text>
             <Text style={styles.modalText}>
-              {newOrder.items.map(item => `${item.quantity}x ${item.name}`).join(' · ')}
+              {newOrder.delivery_address || 'No delivery address provided'}
             </Text>
-            <Text style={styles.modalText}>{money(newOrder.total_paise / 100)}</Text>
+            <Text style={styles.modalLabel}>Order items</Text>
+            {newOrder.items.map(item => (
+              <Text key={item.id} style={styles.modalText}>
+                {item.quantity}x {item.name} — {money(item.lineTotalPaise / 100)}
+              </Text>
+            ))}
+            <Text style={styles.modalTotal}>
+              Total: {money(newOrder.total_paise / 100)} · Payment: {newOrder.payment_status}
+            </Text>
             {newOrder.status === 'PLACED' ? (
               <AppButton
                 title="Start preparing"
                 onPress={() => changeStatus(newOrder, 'PREPARING')}
                 style={styles.actionButton}
               />
+            ) : null}
+            {newOrder.status === 'PREPARING' ? (
+              <AppButton
+                title="Finish packing, ready for pickup"
+                onPress={() => changeStatus(newOrder, 'READY_FOR_PICKUP')}
+                style={styles.actionButton}
+              />
+            ) : null}
+            {newOrder.status === 'READY_FOR_PICKUP' ? (
+              <Text style={commonStyles.success}>
+                {newOrder.rider_id ? 'Rider assigned. Waiting for pickup.' : 'Rider notified. Waiting for pickup.'}
+              </Text>
             ) : null}
           </View>
         ) : null}
@@ -463,5 +488,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     marginTop: 10,
+  },
+  modalLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    marginTop: 12,
+  },
+  modalTotal: {
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '800',
+    marginTop: 12,
   },
 });

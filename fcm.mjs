@@ -116,7 +116,7 @@ export function buildOrderNotifications(order, eventName) {
       });
     }
     targets.push({
-      filter: { role: "rider" },
+      filter: order.rider_id ? { account_id: order.rider_id } : { role: "rider" },
       title: `Delivery ready at ${restaurantName}`,
       body: `Order #${shortId} is ready for pickup (${formatInr(order.total_paise)}).`,
       data: { ...baseData, role: "rider" }

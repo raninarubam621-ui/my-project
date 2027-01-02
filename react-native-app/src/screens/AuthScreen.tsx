@@ -66,6 +66,7 @@ export function AuthScreen({
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPhone, setRegisterPhone] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
+  const [registerRestaurantName, setRegisterRestaurantName] = useState('');
   const [otp, setOtp] = useState('');
   const [otpChallengeId, setOtpChallengeId] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -107,6 +108,18 @@ export function AuthScreen({
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
+    resetSignupOtp();
+    setError(null);
+    setNotice(null);
+    if (nextMode === 'register' && loginRole === 'restaurant') {
+      setRegisterRole('restaurant');
+    }
+  };
+
+  const openRestaurantPartner = () => {
+    setLoginRole('restaurant');
+    setRegisterRole('restaurant');
+    setMode('register');
     resetSignupOtp();
     setError(null);
     setNotice(null);
@@ -226,6 +239,10 @@ export function AuthScreen({
       setError('Password must be at least 8 characters.');
       return;
     }
+    if (registerRole === 'restaurant' && !registerRestaurantName.trim()) {
+      setError('Choose a restaurant name.');
+      return;
+    }
     if (!otpChallengeId || !otpVerified) {
       setError('Send and verify your email code before creating an account.');
       return;
@@ -238,6 +255,9 @@ export function AuthScreen({
         role: registerRole,
         password: registerPassword,
         otpChallengeId,
+        ...(registerRole === 'restaurant'
+          ? {restaurantName: registerRestaurantName.trim()}
+          : {}),
       });
       if (!response.sessionToken) {
         throw new Error('The service did not return a secure session.');
@@ -373,6 +393,12 @@ export function AuthScreen({
             disabled={isBusy}
             style={styles.actionButton}
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={openRestaurantPartner}
+            style={styles.partnerLink}>
+            <Text style={styles.partnerLinkText}>Partner with us</Text>
+          </Pressable>
         </View>
       ) : (
         <View style={styles.formCard}>
@@ -415,6 +441,15 @@ export function AuthScreen({
             placeholder="At least 8 characters"
             secureTextEntry
           />
+          {registerRole === 'restaurant' ? (
+            <Field
+              label="Restaurant name"
+              value={registerRestaurantName}
+              onChangeText={setRegisterRestaurantName}
+              placeholder="Mellow or Laziz Pizza"
+              autoCapitalize="words"
+            />
+          ) : null}
 
           <View style={styles.otpSection}>
             <Text style={commonStyles.sectionTitle}>Email verification</Text>
@@ -650,6 +685,17 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     marginTop: 10,
+  },
+  partnerLink: {
+    alignItems: 'center',
+    marginTop: 14,
+    paddingVertical: 8,
+  },
+  partnerLinkText: {
+    color: colors.teal,
+    fontSize: 13,
+    fontWeight: '800',
+    textDecorationLine: 'underline',
   },
   otpSection: {
     backgroundColor: colors.tealSoft,

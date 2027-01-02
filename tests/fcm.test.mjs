@@ -49,10 +49,18 @@ test("order acceptance does not broadcast the ready-for-pickup message", () => {
 });
 
 test("ready status still notifies the customer and available riders", () => {
-  const targets = buildOrderNotifications(order, "order_ready");
+  const targets = buildOrderNotifications({ ...order, rider_id: null }, "order_ready");
   assert.deepEqual(targets.map(target => target.filter), [
     { account_id: "customer-1" },
     { role: "rider" }
+  ]);
+});
+
+test("ready status notifies only the assigned rider when one is assigned", () => {
+  const targets = buildOrderNotifications(order, "order_ready");
+  assert.deepEqual(targets.map(target => target.filter), [
+    { account_id: "customer-1" },
+    { account_id: "rider-1" }
   ]);
 });
 
